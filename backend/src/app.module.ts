@@ -4,10 +4,12 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { TasksModule } from './tasks/tasks.module';
 import { FinancialsModule } from './financials/financials.module';
+import { PrismaModule } from 'prisma/prisma.module';
 
 @Module({
-  imports: [AuthModule, TasksModule, FinancialsModule],
+  imports: [AuthModule, TasksModule, FinancialsModule, PrismaModule],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+
+export class AppModule { }
