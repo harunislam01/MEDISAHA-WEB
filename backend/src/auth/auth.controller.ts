@@ -1,9 +1,10 @@
 import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Req, Get } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterDto, LoginDto, UserRole } from './dto/auth.dto';
-import { AuthGuard } from './auth.guard';
-import { Roles } from './roles.decorator';
-import { RolesGuard } from './roles.guard';
+import { AuthGuard } from '../common/guards/auth.guard';
+import { Roles } from 'src/common/decorators/roles.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Role } from '@prisma/client';
 
 @Controller('auth')  // Ana route: http://localhost:3000/auth
 export class AuthController {
@@ -34,7 +35,7 @@ export class AuthController {
 
     // YENİ KURUMSAL ROTA: SADECE ADMIN GİREBİLİR
     @UseGuards(AuthGuard, RolesGuard) // Önce kimlik doğrula (Auth), sonra yetkiyi denetle (Roles)
-    @Roles(UserRole.ADMIN)  // Sadece admin rolündekiler girebilir!
+    @Roles(Role.ADMIN)  // Sadece admin rolündekiler girebilir!
     @Get('admin-panel')
     getAdminData() {
         return {

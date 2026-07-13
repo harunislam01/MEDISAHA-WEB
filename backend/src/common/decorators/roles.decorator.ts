@@ -1,7 +1,7 @@
 import { SetMetadata } from "@nestjs/common";
-import { UserRole } from "./dto/auth.dto";
+import { Role } from "@prisma/client";
 
 export const ROLES_KEY = 'roles';
 // Bu dekoratör, rotanın üstüne hangi rollerin erişebileceğini etiketlemek için
 // kullanılır.
-export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
+export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);

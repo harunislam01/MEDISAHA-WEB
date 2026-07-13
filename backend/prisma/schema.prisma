@@ -1,8 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -12,27 +10,107 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-//tablo tasarımları---------------------------------------------------
+// ---------------------------------------------------------
+// ENUMS (Tip Güvenliği ve Veri Bütünlüğü İçin)
+// ---------------------------------------------------------
+enum Role {
+  ADMIN
+  INSTITUTION
+  EMPLOYEE
+}
+
+enum TaskStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+}
+
+// ---------------------------------------------------------
+// MODELS
+// ---------------------------------------------------------
+
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String
-  role      String   @default("user")
-  createdAt DateTime @default(now())
+  id            String       @id @default(uuid())
+  email         String       @unique
+  password      String
+  role          Role         @default(EMPLOYEE)
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  // İlişki: Bir kullanıcı bir kuruma ait olabilir (Çalışan veya Kurum Yetkilisi)
+  institutionId String?
+  institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  // İlişki: Çalışana atanan görevler
+  assignedTasks Task[]       @relation("EmployeeTasks")
+
+  @@map("users")
+}
+
+model Institution {
+  id          String    @id @default(uuid())
+  name        String    @unique @db.VarChar(255)
+  managerName String    @db.VarChar(255) // En sade ve anlaşılır hali
+  phone       String    @db.VarChar(20)
+  address     String    @db.Text
+  city        String    @db.VarChar(100)
+  district    String    @db.VarChar(100)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // İlişkiler
+  users    User[]
+  patients Patient[]
+  tasks    Task[]
+
+  @@map("institutions")
 }
 
 model Patient {
-  id        String   @id @default(cuid())
-  name      String
-  phone     String?
-  notes     String?
-  createdAt DateTime @default(now())
+  id            String      @id @default(uuid())
+  name          String      @db.VarChar(255)
+  phone         String      @db.VarChar(20)
+  identityNo    String      @unique @db.VarChar(11) // tcNo yerine identityNo
+  address       String      @db.Text
+  description   String?     @db.Text
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  // İlişki: Hasta bir kuruma aittir
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  // İlişki: Hastaya atanan görevler
+  tasks         Task[]
+
+  @@map("patients")
 }
 
 model Task {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  status      String   @default("pending")
-  createdAt   DateTime @default(now())
+  id              String     @id @default(uuid())
+  status          TaskStatus @default(PENDING)
+  date            DateTime   @db.Date // scheduledDate yerine sadece date
+  time            String     @db.VarChar(5) // scheduledTime yerine sadece time (Örn: "14:30")
+  description     String?    @db.Text
+  rejectionReason String?    @db.Text
+  completedAt     DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  // İlişki: Görev bir kuruma aittir
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  // İlişki: Görev bir çalışana atanır
+  employeeId      String
+  employee        User       @relation("EmployeeTasks", fields: [employeeId], references: [id], onDelete: Cascade)
+
+  // İlişki: Görev bir hasta içindir
+  patientId       String
+  patient         Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@map("tasks")
 }
