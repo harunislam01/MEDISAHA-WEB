@@ -27,6 +27,12 @@ enum TaskStatus {
   CANCELLED    // İptal Edildi
 }
 
+// YENİ: Finansal işlem tipleri
+enum TransactionType {
+  INCOME   // Gelir
+  EXPENSE  // Gider
+}
+
 // ---------------------------------------------------------
 // MODELS
 // ---------------------------------------------------------
@@ -64,9 +70,10 @@ model Institution {
   updatedAt   DateTime  @updatedAt
 
   // İlişkiler
-  users    User[]
-  patients Patient[]
-  tasks    Task[]
+  users        User[]
+  patients     Patient[]
+  tasks        Task[]
+  transactions Transaction[] // YENİ: Kurumun finansal işlemleri
 
   @@map("institutions")
 }
@@ -111,9 +118,29 @@ model Task {
   employeeId      String?
   employee        User?      @relation("EmployeeTasks", fields: [employeeId], references: [id], onDelete: Cascade)
 
-  // İlişki: Görev bir hasta içindir (DÜZELTİLDİ: Doğrudan Patient tablosuna bağlandı)
+  // İlişki: Görev bir hasta içindir
   patientId       String
   patient         Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@map("tasks")
+}
+
+// ---------------------------------------------------------
+// YENİ MODÜL: FİNANS (GELİR / GİDER)
+// ---------------------------------------------------------
+model Transaction {
+  id            String          @id @default(uuid())
+  title         String          @db.VarChar(255) // "Muayene Ücreti", "Maaş Ödemesi"
+  amount        Float           // Tutar
+  type          TransactionType // INCOME veya EXPENSE
+  date          DateTime        @db.Date
+  description   String?         @db.Text
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  // İlişki: Finansal işlem bir kuruma aittir
+  institutionId String
+  institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
 }
