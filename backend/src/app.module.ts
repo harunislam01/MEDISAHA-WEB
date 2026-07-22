@@ -1,11 +1,14 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { AuthModule } from './auth/auth.module';
-import { TasksModule } from './tasks/tasks.module';
-import { FinancialsModule } from './financials/financials.module';
-import { PrismaModule } from 'prisma/prisma.module';
-import { InstitutionsModule } from './institutions/institutions.module';
+import { AuthModule } from './api/auth/auth.module';
+import { TasksModule } from './api/tasks/tasks.module';
+import { FinancialsModule } from './api/financials/financials.module';
+import { PrismaModule } from './database/prisma.module';
+import { InstitutionsModule } from './api/institutions/institutions.module';
+import { EmployeesModule } from './api/employees/employees.module';
+import { PatientsModule } from './api/patients/patients.module';
+
 
 @Module({
   imports: [
@@ -13,7 +16,9 @@ import { InstitutionsModule } from './institutions/institutions.module';
     TasksModule,
     FinancialsModule,
     PrismaModule,
-    InstitutionsModule
+    InstitutionsModule,
+    EmployeesModule,
+    PatientsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

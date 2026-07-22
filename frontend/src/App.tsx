@@ -1,24 +1,31 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "./features/auth/LoginPage";
 import RegisterPage from "./features/auth/RegisterPage";
+import { InstitutionsPage } from "./features/institutions/InstitutionsPage";
+import { InstitutionDashboard } from "./features/institutions/InstitutionDashboard";
+import { EmployeesPage } from "./features/institutions/EmployeesPage";
+import { PatientsPage } from "./features/institutions/PatientsPage";
+import { PatientDetailPage } from "./features/institutions/PatientDetailPage";
+import { TasksPage } from "./features/institutions/TasksPage";
 
 function App() {
     return (
         <BrowserRouter>
             <Routes>
-                {/* Doğrudan test edebilmek için rotaları yalın halde açıyoruz */}
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
 
-                {/* Test başarılı olursa yönleneceğimiz geçici bir alan */}
-                <Route path="/dashboard" element={
-                    <div className="p-8">
-                        <h1 className="text-2xl font-bold text-green-600">Başarılı!</h1>
-                        <p>TanStack Query ve Redux başarıyla çalıştı, Dashboard'a ulaştın.</p>
-                    </div>
-                } />
+                {/* Admin Rotası */}
+                <Route path="/institutions" element={<InstitutionsPage />} />
 
-                {/* Varsayılan olarak login'e yönlendir */}
+                {/* Kurum (Institution) Rotaları */}
+                <Route path="/institution-panel" element={<InstitutionDashboard />} />
+                <Route path="/institution-panel/employees" element={<EmployeesPage />} />
+                <Route path="/institution-panel/patients" element={<PatientsPage />} />
+                <Route path="/institution-panel/patients/:id" element={<PatientDetailPage />} />
+                <Route path="/institution-panel/tasks" element={<TasksPage />} />
+
+
                 <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>
         </BrowserRouter>

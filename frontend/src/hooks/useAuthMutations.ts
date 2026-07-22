@@ -16,8 +16,28 @@ export const useLoginMutation = () => {
             return response.data;
         },
         onSuccess: (data) => {
-            dispatch(setCredentials({ token: data.accessToken, user: data.user }));
-            navigate('/dashboard');
+            // Backend access_token dönüyorsa onu al, token dönüyorsa onu al
+            const actualToken = data.access_token || data.token;
+
+            // Eğer backend'den 'user' objesi gelmiyorsa burada patlar.
+            // Lütfen backend login servisinin user objesini de döndüğünden emin ol.
+            if (!actualToken || !data.user) {
+                alert("Sunucudan eksik veri döndü! Backend'i kontrol edin.");
+                return;
+            }
+
+            dispatch(setCredentials({
+                token: actualToken,
+                user: data.user
+            }));
+
+            if (data.user?.role === 'ADMIN') {
+                navigate('/institutions');
+            } else if (data.user?.role === 'INSTITUTION') {
+                navigate('/institution-panel'); // Kurum dashboard rotan
+            } else {
+                navigate('/dashboard');
+            }
         },
         onError: (error: any) => {
             alert(error.response?.data?.message || 'Giriş işlemi başarısız.');

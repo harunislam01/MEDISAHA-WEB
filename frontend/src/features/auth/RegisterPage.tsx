@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from 'react-router-dom';
+import axios from "axios";
 import { registerSchema } from "./schemas/auth.schema";
 import type { RegisterFormData } from "./schemas/auth.schema";
 import { useRegisterMutation } from "../../hooks/useAuthMutations";
@@ -11,10 +12,50 @@ const RegisterPage: React.FC = () => {
     const { register, handleSubmit, formState: { errors } } = useForm<RegisterFormData>({
         resolver: zodResolver(registerSchema)
     });
+    console.log("Zod Validasyon Hataları:", errors);
 
     const onSubmit = (data: RegisterFormData) => {
-        registerUser(data);
+        console.log("1. Zod onayı geçti, onSubmit tetiklendi! Gelen ham veri:", data);
+
+        try {
+            const systemRole = (data.role === 'DOCTOR' || data.role === 'NURSE')
+                ? 'EMPLOYEE'
+                : data.role;
+
+            const payload = {
+                ...data,
+                role: systemRole
+            };
+
+            console.log("2. Backend'e gönderilecek dönüştürülmüş paket (Payload):", payload);
+
+            // İstek atılıyor
+            registerUser(payload);
+
+            console.log("3. registerUser fonksiyonu çağrıldı!");
+        } catch (err) {
+            console.error("HATA: onSubmit içinde bir şeyler ters gitti:", err);
+        }
     };
+
+
+
+    // Kurum listesini çekip state'e veya select'e dolduruyoruz
+    const [institutions, setInstitutions] = useState<any[]>([]);
+
+    // Aktif kurumları yükleyen istek
+
+    useEffect(() => {
+        // Backend URL'ini doğrudan ham axios ile tetikle (Örn: http://localhost:3000 veya çevre değişkenin)
+        // endpoint prefix'ine dikkat et: '/api/institutions/public' veya '/institutions/public'
+        axios.get('http://localhost:3000/institutions/public')
+            .then((res) => {
+                setInstitutions(res.data);
+            })
+            .catch((err) => {
+                console.error("Ham axios ile de kurumlar çekilemedi:", err);
+            });
+    }, []);
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
@@ -65,12 +106,29 @@ const RegisterPage: React.FC = () => {
                             className="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-sm shadow-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
                         >
                             <option value="">Rol Seçiniz</option>
+                            {/* Doktor/Hemşire yerine sistemin tanıdığı ana saha çalışanı rolü: */}
                             <option value="DOCTOR">Doktor</option>
                             <option value="NURSE">Hemşire</option>
                             <option value="PATIENT">Hasta / Hasta Yakını</option>
                             <option value="ADMIN">Yönetici</option>
                         </select>
                         {errors.role && <p className="mt-1 text-xs text-red-500">{errors.role.message}</p>}
+                    </div>
+
+                    {/* // Formda select alanı: */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700">Bağlı Olacağınız Sağlık Kurumu</label>
+                        <select
+                            {...register('institutionId')}
+                            className="mt-1 w-full rounded-lg border border-gray-300 p-2.5 text-sm outline-hidden focus:border-sky-500"
+                        >
+                            <option value="">Seçiniz (Opsiyonel / Bağımsız)</option>
+                            {institutions.map((inst: any) => (
+                                <option key={inst.id} value={inst.id}>
+                                    {inst.name}
+                                </option>
+                            ))}
+                        </select>
                     </div>
 
                     <button

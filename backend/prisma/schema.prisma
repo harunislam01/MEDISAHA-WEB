@@ -17,12 +17,14 @@ enum Role {
   ADMIN
   INSTITUTION
   EMPLOYEE
+  PATIENT
 }
 
 enum TaskStatus {
-  PENDING
-  COMPLETED
-  REJECTED
+  PENDING      // Bekliyor/Atanmadı
+  IN_PROGRESS  // İşlemde
+  COMPLETED    // Tamamlandı
+  CANCELLED    // İptal Edildi
 }
 
 // ---------------------------------------------------------
@@ -33,7 +35,8 @@ model User {
   id            String       @id @default(uuid())
   email         String       @unique
   password      String
-  role          Role         @default(EMPLOYEE)
+  name          String?      // Nullable (opsiyonel) name alanı
+  role          Role         @default(PATIENT)
   isActive      Boolean      @default(true)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -42,8 +45,8 @@ model User {
   institutionId String?
   institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 
-  // İlişki: Çalışana atanan görevler
-  assignedTasks Task[]       @relation("EmployeeTasks")
+  // İlişki: Çalışana atanan görevler (Sadece Employee ilişkisi kaldı)
+  employeeTasks Task[] @relation("EmployeeTasks")
 
   @@map("users")
 }
@@ -92,8 +95,8 @@ model Patient {
 model Task {
   id              String     @id @default(uuid())
   status          TaskStatus @default(PENDING)
-  date            DateTime   @db.Date // scheduledDate yerine sadece date
-  time            String     @db.VarChar(5) // scheduledTime yerine sadece time (Örn: "14:30")
+  date            DateTime   @db.Date
+  time            String     @db.VarChar(5)
   description     String?    @db.Text
   rejectionReason String?    @db.Text
   completedAt     DateTime?
@@ -104,11 +107,11 @@ model Task {
   institutionId   String
   institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 
-  // İlişki: Görev bir çalışana atanır
-  employeeId      String
-  employee        User       @relation("EmployeeTasks", fields: [employeeId], references: [id], onDelete: Cascade)
+  // İlişki: Görev bir çalışana atanır (Sonradan atanabilmesi için opsiyonel)
+  employeeId      String?
+  employee        User?      @relation("EmployeeTasks", fields: [employeeId], references: [id], onDelete: Cascade)
 
-  // İlişki: Görev bir hasta içindir
+  // İlişki: Görev bir hasta içindir (DÜZELTİLDİ: Doğrudan Patient tablosuna bağlandı)
   patientId       String
   patient         Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
