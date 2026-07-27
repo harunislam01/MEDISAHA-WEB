@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req, UseGuards, Get, Query, Param, Patch } from '@nestjs/common';
+import { Controller, Post, Body, Req, UseGuards, Get, Query, Param, Patch, Delete } from '@nestjs/common';
 import { PatientsService } from './patients.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
@@ -39,4 +39,12 @@ export class PatientsController {
     const institutionId = req.user.institutionId;
     return this.patientsService.update(id, updatePatientDto, institutionId);
   }
+
+  // SİLME UÇ NOKTASI
+  @Delete(':id')
+  @Roles('INSTITUTION') // Sadece kurumlar silebilir
+  async remove(@Param('id') id: string) {
+    return this.patientsService.delete(id);
+  }
+
 }

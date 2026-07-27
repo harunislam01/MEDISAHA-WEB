@@ -1,91 +1,46 @@
-import React, { useState, useEffect } from 'react';
-import axiosInstance from '../../api/axios';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { InstitutionSidebar } from './InstitutionSidebar';
 import {
     useGetEmployees,
-    useCreateEmployee,
     useUpdateEmployee
 } from '../../hooks/useEmployees';
-import { EmployeeFormModal } from './EmployeeFormModal';
-import { useQueryClient } from '@tanstack/react-query';
 
 export const EmployeesPage: React.FC = () => {
+    const navigate = useNavigate();
     const { mutate: updateEmployee } = useUpdateEmployee();
-    const queryClient = useQueryClient();
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedEmp, setSelectedEmp] = useState<any>(null);
-    const [unassignedEmps, setUnassignedEmps] = useState<any[]>([]); // ✅ En üste taşındı
-
     const { data: employees, isLoading, error } = useGetEmployees();
-    const createMutation = useCreateEmployee();
-    const updateMutation = useUpdateEmployee();
 
-    // ✅ En üste taşındı ve her renderda sırasını koruması sağlandı
-    useEffect(() => {
-        axiosInstance.get('/employees/unassigned')
-            .then((res) => {
-                // Gelen verinin gerçekten bir dizi (array) olduğunu doğrula
-                if (Array.isArray(res.data)) {
-                    setUnassignedEmps(res.data);
-                } else {
-                    console.warn("Boştaki çalışanlar array formatında gelmedi:", res.data);
-                }
-            })
-            .catch((err) => {
-                console.error("Boştaki çalışanlar API hatası:", err);
-            });
-    }, []); // 👈 Bağımlılık dizisini boş bırakarak sayfa ilk açıldığında 1 kez çalışmasını sağla
+    const [searchQuery, setSearchQuery] = useState('');
 
-    const handleFormSubmit = async (formData: any) => {
-        try {
-            if (selectedEmp) {
-                // Düzenleme/Güncelleme işlemi
-                await updateMutation.mutateAsync({
-                    id: selectedEmp.id,
-                    data: {
-                        email: formData.email,
-                        password: formData.password || undefined,
-                    },
-                });
-            } else {
-                // Yeni çalışan oluşturma
-                await createMutation.mutateAsync(formData);
-            }
-            setIsModalOpen(false);
-            setSelectedEmp(null);
-        } catch (err) {
-            console.error('İşlem başarısız:', err);
-        }
-    };
-
-
-
+    // Hesap Durumu (isActive) değiştirme
     const handleToggleActive = (employeeId: string, currentStatus: boolean) => {
         updateEmployee({
             id: employeeId,
-            data: { isActive: !currentStatus } // Mevcut durumun tersini veritabanına gönderiyoruz
+            data: { isActive: !currentStatus }
         });
     };
 
-    const handleAssignEmployee = async (employeeId: string) => {
-        if (!employeeId) return;
-        try {
-            await axiosInstance.post(`/employees/assign/${employeeId}`);
-            // Listeleri güncelle
-            queryClient.invalidateQueries({ queryKey: ['employees'] });
-            alert('Çalışan başarıyla kurumunuza atandı!');
-        } catch (err) {
-            alert('Atama işlemi başarısız oldu.');
-        }
+    // Mesai Durumu (isOnShift) değiştirme
+    const handleToggleShift = (employeeId: string, currentShiftStatus: boolean) => {
+        updateEmployee({
+            id: employeeId,
+            data: { isOnShift: !currentShiftStatus }
+        });
     };
 
-    // Erken Dönüşler (Early Returns) artık tüm hook'lardan SONRA tanımlı:
+    // Listeyi Arama Metnine Göre Filtreleme
+    const filteredEmployees = (employees || []).filter((emp: any) =>
+        emp.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        emp.email?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
     if (isLoading) {
         return (
             <div className="flex min-h-screen">
                 <InstitutionSidebar />
                 <main className="flex-1 flex items-center justify-center bg-gray-50">
-                    <p className="text-gray-500">Çalışanlar yükleniyor...</p>
+                    <p className="text-gray-500 font-medium">Çalışanlar yükleniyor...</p>
                 </main>
             </div>
         );
@@ -96,7 +51,7 @@ export const EmployeesPage: React.FC = () => {
             <div className="flex min-h-screen">
                 <InstitutionSidebar />
                 <main className="flex-1 flex items-center justify-center bg-gray-50">
-                    <p className="text-red-500 bg-red-50 p-4 rounded-xl border border-red-200">
+                    <p className="text-red-500 bg-red-50 p-4 rounded-xl border border-red-200 font-medium">
                         Çalışanlar yüklenirken bir sorun oluştu.
                     </p>
                 </main>
@@ -108,32 +63,25 @@ export const EmployeesPage: React.FC = () => {
         <div className="flex min-h-screen bg-gray-50">
             <InstitutionSidebar />
             <main className="flex-1 p-8 space-y-6">
-                <div className="flex items-center justify-between">
+
+                {/* Üst Başlık ve Arama / Ekleme Alanı */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 className="text-2xl font-bold text-gray-900">Çalışan Yönetimi</h2>
-                        <p className="text-sm text-gray-500">Kurumunuza bağlı saha çalışanlarını (EMPLOYEE) tanımlayın ve yönetin.</p>
+                        <p className="text-sm text-gray-500">Kurumunuza bağlı saha çalışanlarını tanımlayın ve yönetin.</p>
                     </div>
 
-                    {/* ✅ JSX içindeki yorum satırı hatası düzeltildi ve butonlar sarmalandı */}
-                    <div className="flex gap-4 items-center">
-                        <select
-                            onChange={(e) => handleAssignEmployee(e.target.value)}
-                            className="rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white"
-                        >
-                            <option value="">-- Boştaki Çalışanlardan Ata --</option>
-                            {unassignedEmps.map((emp) => (
-                                <option key={emp.id} value={emp.id}>
-                                    {emp.name || emp.email}
-                                </option>
-                            ))}
-                        </select>
-
-                        <button
-                            onClick={() => { setSelectedEmp(null); setIsModalOpen(true); }}
-                            className="px-4 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 shadow-md cursor-pointer"
-                        >
-                            + Sıfırdan Çalışan Ekle
-                        </button>
+                    <div className="flex items-center gap-3">
+                        {/* Arama Çubuğu */}
+                        <div className="w-64">
+                            <input
+                                type="text"
+                                placeholder="İsim veya e-posta ile ara..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-sky-500 shadow-xs"
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -143,26 +91,39 @@ export const EmployeesPage: React.FC = () => {
                         <table className="w-full text-left border-collapse">
                             <thead>
                                 <tr className="bg-gray-50 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    <th className="p-4">Çalışan E-postası</th>
-                                    <th className="p-4">Kayıt Tarihi</th>
+                                    <th className="p-4">Çalışan Bilgisi</th>
+                                    <th className="p-4">İletişim</th>
                                     <th className="p-4">Hesap Durumu</th>
+                                    <th className="p-4">Mesai (Saha) Durumu</th>
                                     <th className="p-4 text-right">İşlemler</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-y-gray-50 text-sm text-gray-700">
-                                {employees?.length === 0 ? (
+                            <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
+                                {filteredEmployees.length === 0 ? (
                                     <tr>
-                                        <td colSpan={4} className="p-8 text-center text-gray-400">
-                                            Henüz tanımlanmış bir kurum çalışanınız bulunmuyor.
+                                        <td colSpan={5} className="p-8 text-center text-gray-400">
+                                            Aramanıza uygun çalışan bulunamadı.
                                         </td>
                                     </tr>
                                 ) : (
-                                    employees?.map((emp: any) => (
+                                    filteredEmployees.map((emp: any) => (
                                         <tr key={emp.id} className="hover:bg-gray-50/50 transition-colors">
-                                            <td className="p-4 font-medium text-gray-900">{emp.email}</td>
-                                            <td className="p-4 text-gray-500">
-                                                {new Date(emp.createdAt).toLocaleDateString('tr-TR')}
+                                            {/* Çalışan Adı & Unvan (Tıklanınca Detaya Gider) */}
+                                            <td
+                                                className="p-4 cursor-pointer hover:text-sky-600"
+                                                onClick={() => navigate(`/institution-panel/employees/${emp.id}`)}
+                                            >
+                                                <div className="font-medium text-gray-900 hover:text-sky-600">{emp.name || 'İsimsiz Çalışan'}</div>
+                                                <div className="text-xs text-sky-600 font-semibold">{emp.title || 'Unvan Yok'}</div>
                                             </td>
+
+                                            {/* İletişim */}
+                                            <td className="p-4">
+                                                <div className="text-gray-900">{emp.phone || '-'}</div>
+                                                <div className="text-xs text-gray-500">{emp.email}</div>
+                                            </td>
+
+                                            {/* Hesap Durumu (isActive) */}
                                             <td className="p-4">
                                                 <button
                                                     onClick={() => handleToggleActive(emp.id, emp.isActive)}
@@ -171,18 +132,32 @@ export const EmployeesPage: React.FC = () => {
                                                         : 'bg-red-50 text-red-700 hover:bg-red-100'
                                                         }`}
                                                 >
-                                                    {emp.isActive ? 'Aktif' : 'Pasif'}
+                                                    {emp.isActive ? 'Hesap Açık' : 'Hesap Kapalı'}
                                                 </button>
                                             </td>
-                                            <td className="p-4 text-right space-x-2">
+
+                                            {/* Mesai Durumu (isOnShift) */}
+                                            <td className="p-4">
                                                 <button
-                                                    onClick={() => {
-                                                        setSelectedEmp(emp);
-                                                        setIsModalOpen(true);
-                                                    }}
-                                                    className="px-3 py-1.5 text-xs font-semibold text-sky-600 hover:bg-sky-50 rounded-lg cursor-pointer"
+                                                    onClick={() => handleToggleShift(emp.id, emp.isOnShift)}
+                                                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${emp.isOnShift
+                                                        ? 'bg-sky-50 text-sky-700 hover:bg-sky-100 ring-1 ring-sky-600/20'
+                                                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                                        }`}
                                                 >
-                                                    Düzenle
+                                                    <span className={`mr-1.5 h-2 w-2 rounded-full ${emp.isOnShift ? 'bg-sky-500 animate-pulse' : 'bg-gray-400'}`}></span>
+                                                    {emp.isOnShift ? 'Sahada (Aktif)' : 'Paydosta'}
+                                                </button>
+                                            </td>
+
+                                            {/* İşlemler: Detay Butonu */}
+                                            <td className="p-4 text-right">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => navigate(`/institution-panel/employees/${emp.id}`)}
+                                                    className="px-3 py-1.5 text-xs font-bold text-sky-600 bg-sky-50 hover:bg-sky-100 rounded-lg transition-colors cursor-pointer"
+                                                >
+                                                    Detay →
                                                 </button>
                                             </td>
                                         </tr>
@@ -193,16 +168,6 @@ export const EmployeesPage: React.FC = () => {
                     </div>
                 </div>
             </main>
-
-            <EmployeeFormModal
-                isOpen={isModalOpen}
-                onClose={() => {
-                    setIsModalOpen(false);
-                    setSelectedEmp(null);
-                }}
-                onSubmit={handleFormSubmit}
-                initialData={selectedEmp}
-            />
         </div>
     );
 };

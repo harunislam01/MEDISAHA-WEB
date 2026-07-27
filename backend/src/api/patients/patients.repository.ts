@@ -54,4 +54,13 @@ export class PatientsRepository {
             data: updatePatientDto,
         });
     }
+
+    // Hastayı ve ona bağlı görevleri güvenle silme
+    async delete(id: string) {
+        // $transaction ile önce hastanın görevlerini siliyoruz ki veritabanı "sahipsiz görev" hatası vermesin, sonra hastayı siliyoruz.
+        return this.prisma.$transaction(async (tx) => {
+            await tx.task.deleteMany({ where: { patientId: id } });
+            return tx.patient.delete({ where: { id } });
+        });
+    }
 }

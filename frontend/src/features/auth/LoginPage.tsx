@@ -1,19 +1,34 @@
 import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom'; // YENİ: useNavigate eklendi
 import { loginSchema } from "./schemas/auth.schema";
 import type { LoginFormData } from "./schemas/auth.schema";
 import { useLoginMutation } from "../../hooks/useAuthMutations";
 
 const LoginPage: React.FC = () => {
+    const navigate = useNavigate(); // YENİ
     const { mutate: login, isPending } = useLoginMutation();
     const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
         resolver: zodResolver(loginSchema)
     });
 
     const onSubmit = (data: LoginFormData) => {
-        login(data);
+        // YENİ: Giriş başarılı olunca role göre yönlendirme
+        login(data, {
+            onSuccess: (response) => {
+                const role = response.user?.role;
+                if (role === 'INSTITUTION') {
+                    navigate('/institution-panel');
+                } else if (role === 'EMPLOYEE') {
+                    navigate('/employee-panel');
+                } else if (role === 'ADMIN') {
+                    navigate('/institutions');
+                } else {
+                    navigate('/'); // Varsayılan durum
+                }
+            }
+        });
     };
 
     return (
@@ -21,7 +36,7 @@ const LoginPage: React.FC = () => {
             <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
                 <div className="text-center mb-6">
                     <h2 className="text-3xl font-extrabold text-slate-900">MediSaha</h2>
-                    <p className="text-sm text-slate-500">Evde Sağlık Yönetim Sistemi</p>
+                    <p className="text-sm text-slate-500">Saha Yönetim Sistemi</p>
                 </div>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -50,24 +65,19 @@ const LoginPage: React.FC = () => {
                     <button
                         type="submit"
                         disabled={isPending}
-                        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:bg-slate-400 cursor-pointer"
+                        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:bg-slate-400 cursor-pointer transition-colors"
                     >
                         {isPending ? 'Giriş Yapılıyor...' : 'Giriş Yap'}
                     </button>
                 </form>
 
-                <p className="text-center text-sm text-slate-600 mt-4">
+                {/* <p className="text-center text-sm text-slate-600 mt-4">
                     Hesabınız yok mu?{' '}
                     <Link to="/register" className="font-medium text-sky-600 hover:text-sky-500">Kayıt Ol</Link>
-                </p>
+                </p> */}
             </div>
         </div>
     );
 };
-
-
-
-
-
 
 export default LoginPage;

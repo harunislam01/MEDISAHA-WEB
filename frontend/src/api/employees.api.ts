@@ -6,6 +6,9 @@ export interface Employee {
     firstName: string;
     lastName: string;
     role: string;
+    lastLatitude?: number;
+    lastLongitude?: number;
+    lastLocationAt?: string;
 }
 
 // 1. Tüm çalışanları getir
@@ -29,5 +32,12 @@ export const createEmployee = async (data: CreateEmployeeInput) => {
 // 4. Çalışan güncelle
 export const updateEmployee = async (id: string, data: UpdateEmployeeInput) => {
     const response = await axiosInstance.patch(`/employees/${id}`, data);
+    return response.data;
+};
+
+// Tekil çalışan verisini getiren API isteği
+export const fetchEmployeeById = async (id: string) => {
+    // axios instance adın projende 'axiosInstance' veya 'api' olabilir, kendi projene göre kontrol et.
+    const response = await axiosInstance.get(`/employees/${id}`);
     return response.data;
 };

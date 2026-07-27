@@ -62,6 +62,17 @@ export const InstitutionSidebar: React.FC = () => {
                     >
                         Görev Takibi
                     </NavLink>
+
+                    {/* YENİ EKLENEN FİNANS YÖNETİMİ BUTONU */}
+                    <NavLink
+                        to="/institution-panel/financials"
+                        className={({ isActive }) =>
+                            `px-4 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${isActive ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                            }`
+                        }
+                    >
+                        💰 Finans Yönetimi
+                    </NavLink>
                 </nav>
             </div>
 

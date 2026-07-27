@@ -38,21 +38,32 @@ enum TransactionType {
 // ---------------------------------------------------------
 
 model User {
-  id            String       @id @default(uuid())
-  email         String       @unique
-  password      String
-  name          String?      // Nullable (opsiyonel) name alanı
-  role          Role         @default(PATIENT)
-  isActive      Boolean      @default(true)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id             String       @id @default(uuid())
+  email          String       @unique
+  password       String
+  name           String?      // Ad Soyad
+  phone          String?      @db.VarChar(20)          
+  identityNo     String?      @unique @db.VarChar(11)  
+  title          String?      @db.VarChar(100)         
+  role           Role         @default(PATIENT)
+  isActive       Boolean      @default(true)           // HESAP DURUMU (Kurum kovar veya dondurursa false olur)
+  
+ // ÇÖZÜM: MESAİ TAKİBİ İÇİN EKLENEN ALANLAR
+  isOnShift      Boolean      @default(false)          // MESAİ DURUMU (Sahada mı değil mi?)
+  shiftStartedAt DateTime?                             // MESAİ BAŞLANGIÇ ZAMANI (4 Saat kilidi için)
+  
+  // 🚀 YENİ EKLENEN: CANLI KONUM TAKİBİ İÇİN KOORDİNATLAR
+  lastLatitude   Float?                                // Enlem
+  lastLongitude  Float?                                // Boylam
+  lastLocationAt DateTime?                             // Konumun en son ne zaman güncellendiği
+  
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
-  // İlişki: Bir kullanıcı bir kuruma ait olabilir (Çalışan veya Kurum Yetkilisi)
-  institutionId String?
-  institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  institutionId  String?
+  institution    Institution? @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 
-  // İlişki: Çalışana atanan görevler (Sadece Employee ilişkisi kaldı)
-  employeeTasks Task[] @relation("EmployeeTasks")
+  employeeTasks  Task[] @relation("EmployeeTasks")
 
   @@map("users")
 }
@@ -79,15 +90,15 @@ model Institution {
 }
 
 model Patient {
-  id            String      @id @default(uuid())
-  name          String      @db.VarChar(255)
-  phone         String      @db.VarChar(20)
-  identityNo    String      @unique @db.VarChar(11) // tcNo yerine identityNo
-  address       String      @db.Text
-  description   String?     @db.Text
-  isActive      Boolean     @default(true)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id          String      @id @default(uuid())
+  name        String      @db.VarChar(255)
+  phone       String      @db.VarChar(20)
+  identityNo  String      @unique @db.VarChar(11) // tcNo yerine identityNo
+  address     String      @db.Text
+  description String?     @db.Text
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   // İlişki: Hasta bir kuruma aittir
   institutionId String

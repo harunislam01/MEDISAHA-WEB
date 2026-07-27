@@ -41,4 +41,11 @@ export class PatientsService {
     }
     return this.patientsRepository.update(id, updatePatientDto);
   }
+
+
+  // EKLENEN SİLME METODU
+  async delete(id: string) {
+    return this.patientsRepository.delete(id);
+  }
+
 }

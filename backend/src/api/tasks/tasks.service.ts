@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { TasksRepository } from './tasks.repository';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { TaskStatus } from '@prisma/client';
 
 @Injectable()
 export class TasksService {
@@ -21,4 +22,13 @@ export class TasksService {
     }
     return this.tasksRepository.assignEmployee(taskId, employeeId);
   }
+
+  async getTasksByEmployeeId(employeeId: string) {
+    return this.tasksRepository.findTasksByEmployeeId(employeeId);
+  }
+
+  async updateTaskStatus(taskId: string, status: TaskStatus) {
+    return this.tasksRepository.updateTaskStatus(taskId, status);
+  }
+
 }

@@ -1,6 +1,6 @@
 import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Req, Get } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { RegisterDto, LoginDto } from './dto/auth.dto';
+import { LoginDto } from './dto/auth.dto';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -10,11 +10,11 @@ import { Role } from '@prisma/client';
 export class AuthController {
     constructor(private authService: AuthService) { }
 
-    @Post('register')
-    @HttpCode(HttpStatus.CREATED)
-    async register(@Body() dto: RegisterDto) {
-        return this.authService.register(dto);
-    }
+    // @Post('register')
+    // @HttpCode(HttpStatus.CREATED)
+    // async register(@Body() dto: RegisterDto) {
+    //     return this.authService.register(dto);
+    // }
 
     @Post('login')
     @HttpCode(HttpStatus.OK)

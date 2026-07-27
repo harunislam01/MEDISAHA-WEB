@@ -7,14 +7,16 @@ export class EmployeesRepository {
     constructor(private readonly prisma: PrismaService) { }
 
     async getDashboardStats(institutionId: string) {
-        const [totalEmployees, totalPatients, pendingTasks, completedTasks] = await Promise.all([
+        const [totalEmployees, onShiftEmployees, totalPatients, pendingTasks, completedTasks] = await Promise.all([
             this.prisma.user.count({ where: { institutionId, role: 'EMPLOYEE', isActive: true } }),
+            // Şu an Mesaide (Sahada) Olan Çalışanlar
+            this.prisma.user.count({ where: { institutionId, role: 'EMPLOYEE', isActive: true, isOnShift: true } }),
             this.prisma.patient.count({ where: { institutionId, isActive: true } }),
             this.prisma.task.count({ where: { institutionId, status: 'PENDING' } }),
             this.prisma.task.count({ where: { institutionId, status: 'COMPLETED' } })
         ]);
 
-        return { totalEmployees, totalPatients, pendingTasks, completedTasks };
+        return { totalEmployees, onShiftEmployees, totalPatients, pendingTasks, completedTasks };
     }
 
     async findUserByEmail(email: string) {
@@ -27,18 +29,34 @@ export class EmployeesRepository {
                 email: dto.email,
                 password: hashedPassword,
                 role: 'EMPLOYEE',
-                institutionId,
-                isActive: true,
-            },
-            select: { id: true, email: true, role: true, isActive: true, createdAt: true },
+                institutionId: institutionId,
+                name: dto.name,
+                phone: dto.phone,
+                identityNo: dto.identityNo,
+                title: dto.title
+            }
         });
     }
 
     async findAllByInstitution(institutionId: string) {
         return this.prisma.user.findMany({
             where: { institutionId, role: 'EMPLOYEE' },
-            // name: true eklendi!
-            select: { id: true, email: true, name: true, isActive: true, createdAt: true },
+            // ÇÖZÜM BURADA: Ekranda görünmesi gereken tüm alanları select içine ekledik.
+            select: {
+                id: true,
+                email: true,
+                name: true,
+                phone: true,
+                identityNo: true,
+                title: true,
+                isActive: true,
+                isOnShift: true,         // EKLENDİ
+                shiftStartedAt: true,    // EKLENDİ
+                createdAt: true,
+                lastLatitude: true,
+                lastLocationAt: true,
+                lastLongitude: true
+            },
             orderBy: { createdAt: 'desc' },
         });
     }
@@ -46,7 +64,19 @@ export class EmployeesRepository {
     async findOne(id: string, institutionId: string) {
         return this.prisma.user.findFirst({
             where: { id, institutionId, role: 'EMPLOYEE' },
-            select: { id: true, email: true, isActive: true, createdAt: true },
+            // ÇÖZÜM BURADA: Tekil veri çekerken de tüm detayları getiriyoruz.
+            select: {
+                id: true,
+                email: true,
+                name: true,
+                phone: true,
+                identityNo: true,
+                title: true,
+                isActive: true,
+                isOnShift: true,         // EKLENDİ
+                shiftStartedAt: true,    // EKLENDİ
+                createdAt: true
+            },
         });
     }
 
@@ -60,14 +90,29 @@ export class EmployeesRepository {
         return this.prisma.user.update({
             where: { id },
             data,
-            select: { id: true, email: true, isActive: true, updatedAt: true },
+            // ÇÖZÜM BURADA: Güncelleme işlemi bittikten sonra frontend'e geri dönen cevaba yeni alanları ekledik.
+            select: {
+                id: true,
+                email: true,
+                name: true,
+                phone: true,
+                identityNo: true,
+                title: true,
+                isActive: true,
+                isOnShift: true,
+                shiftStartedAt: true,
+                lastLatitude: true,
+                lastLongitude: true,
+                lastLocationAt: true,
+                updatedAt: true
+            },
         });
     }
 
     async findUnassigned() {
         return this.prisma.user.findMany({
             where: { role: 'EMPLOYEE', institutionId: null, isActive: true },
-            select: { id: true, email: true, name: true },
+            select: { id: true, email: true, name: true, title: true },
         });
     }
 
@@ -92,4 +137,13 @@ export class EmployeesRepository {
             select: { id: true, email: true, isActive: true, updatedAt: true }
         });
     }
+
+
+    // Çalışanı veritabanından silme
+    async deleteEmployee(id: string) {
+        return this.prisma.user.delete({
+            where: { id },
+        });
+    }
+
 }

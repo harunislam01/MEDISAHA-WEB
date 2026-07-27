@@ -64,18 +64,19 @@ export class EmployeesController {
     }
 
     @Get(':id')
-    @Roles('INSTITUTION')
+    @Roles('INSTITUTION', 'EMPLOYEE')
     findOne(@Param('id') id: string, @Req() req: any) {
         return this.employeesService.findOne(id, req.user.institutionId);
     }
 
     @Patch(':id')
-    @Roles('INSTITUTION')
+    @Roles('INSTITUTION', 'EMPLOYEE') // ÇALIŞANA YETKİ VERİLDİ
     update(
         @Param('id') id: string,
         @Body() updateEmployeeDto: UpdateEmployeeDto,
         @Req() req: any,
     ) {
-        return this.employeesService.update(id, updateEmployeeDto, req.user.institutionId);
+        // req.user.role BİLGİSİ SERVİSE GÖNDERİLİYOR
+        return this.employeesService.update(id, updateEmployeeDto, req.user.institutionId, req.user.role);
     }
 }

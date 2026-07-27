@@ -29,10 +29,11 @@ export class EmployeesService {
         return employee;
     }
 
-    async update(id: string, dto: UpdateEmployeeDto, institutionId: string) {
-        await this.findOne(id, institutionId); // Güvenlik kontrolü
+    async update(id: string, dto: UpdateEmployeeDto, institutionId: string, role?: string) {
+        const employee: any = await this.findOne(id, institutionId);
 
         const updateData: any = {};
+
         if (dto.email) {
             const existingUser = await this.employeesRepository.findUserByEmail(dto.email);
             if (existingUser && existingUser.id !== id) {
@@ -42,7 +43,47 @@ export class EmployeesService {
         }
 
         if (dto.password) updateData.password = await bcrypt.hash(dto.password, 10);
-        if (dto.isActive !== undefined) updateData.isActive = dto.isActive;
+
+        // HESAP AKTİFLİĞİ (SADECE KURUM DEĞİŞTİREBİLİR)
+        if (dto.isActive !== undefined) {
+            if (role === 'EMPLOYEE') {
+                throw new BadRequestException('Kendi hesap durumunuzu değiştiremezsiniz.');
+            }
+            updateData.isActive = dto.isActive;
+        }
+
+        // MESAİ DURUMU VE 4 SAAT KİLİDİ (isOnShift)
+        if (dto.isOnShift !== undefined) {
+            if (dto.isOnShift === true && employee.isOnShift === false) {
+                updateData.isOnShift = true;
+                updateData.shiftStartedAt = new Date();
+            }
+            else if (dto.isOnShift === false && employee.isOnShift === true) {
+                if (role === 'EMPLOYEE' && employee.shiftStartedAt) {
+                    const now = new Date();
+                    const diffInMs = now.getTime() - employee.shiftStartedAt.getTime();
+                    const diffInHours = diffInMs / (1000 * 60 * 60);
+
+                    if (diffInHours < 4) {
+                        throw new BadRequestException('Mesaiye başladıktan sonra en az 4 saat sahada aktif kalmalısınız.');
+                    }
+                }
+
+                updateData.isOnShift = false;
+                updateData.shiftStartedAt = null;
+            }
+        }
+
+        // DİĞER BİLGİLER
+        if (dto.name !== undefined) updateData.name = dto.name;
+        if (dto.phone !== undefined) updateData.phone = dto.phone;
+        if (dto.identityNo !== undefined) updateData.identityNo = dto.identityNo;
+        if (dto.title !== undefined) updateData.title = dto.title;
+
+        // 🚀 ÇÖZÜM: KONUM BİLGİLERİNİ ARTIK KABUL EDİYORUZ
+        if (dto.lastLatitude !== undefined) updateData.lastLatitude = dto.lastLatitude;
+        if (dto.lastLongitude !== undefined) updateData.lastLongitude = dto.lastLongitude;
+        if (dto.lastLocationAt !== undefined) updateData.lastLocationAt = dto.lastLocationAt;
 
         return this.employeesRepository.updateEmployee(id, updateData);
     }
@@ -66,12 +107,11 @@ export class EmployeesService {
         return this.employeesRepository.updatePatientStatus(id, !patient.isActive);
     }
 
-    // Hasta listeleme ve ekleme metotları mevcut koddaki karmaşayı önlemek için serviste bırakıldı.
-    // İleride bunları doğrudan Patients modülüne taşımak mimari açıdan daha sağlıklı olacaktır.
     async findAllPatients(institutionId: string) {
-        return []; // Buraya kendi patient logic'ini bağlayabilirsin
+        return [];
     }
+
     async createPatient(dto: any, institutionId: string) {
-        return {}; // Buraya kendi patient logic'ini bağlayabilirsin
+        return {};
     }
 }
