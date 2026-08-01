@@ -5,8 +5,8 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 // @ts-ignore
 import L from 'leaflet';
+import { Sidebar } from '../Sidebar';
 
-import { InstitutionSidebar } from './InstitutionSidebar';
 import { useGetEmployees } from '../../hooks/useEmployees';
 
 // React-Leaflet ikon hatası çözümü
@@ -48,7 +48,7 @@ export const InstitutionMap: React.FC = () => {
 
     return (
         <div className="flex min-h-screen bg-gray-50">
-            <InstitutionSidebar />
+            <Sidebar />
             <main className="flex-1 p-8 flex flex-col h-screen overflow-hidden">
                 <div className="mb-6">
                     <h2 className="text-2xl font-bold text-gray-900">Saha Haritası</h2>

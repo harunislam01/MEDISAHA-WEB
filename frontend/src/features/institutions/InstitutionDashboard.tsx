@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGetDashboardStats } from '../../hooks/useEmployees';
-import { InstitutionSidebar } from './InstitutionSidebar';
+import { Sidebar } from '../Sidebar';
 
 export const InstitutionDashboard: React.FC = () => {
     const { data: stats, isLoading, error } = useGetDashboardStats();
@@ -36,7 +36,7 @@ export const InstitutionDashboard: React.FC = () => {
     if (isLoading) {
         return (
             <div className="flex min-h-screen">
-                <InstitutionSidebar />
+                <Sidebar />
                 <main className="flex-1 flex items-center justify-center bg-gray-50">
                     <p className="text-gray-500 font-medium animate-pulse">Kurum paneli yükleniyor...</p>
                 </main>
@@ -47,7 +47,7 @@ export const InstitutionDashboard: React.FC = () => {
     if (error) {
         return (
             <div className="flex min-h-screen">
-                <InstitutionSidebar />
+                <Sidebar />
                 <main className="flex-1 flex items-center justify-center bg-gray-50 p-6">
                     <p className="text-red-500 bg-red-50 p-4 rounded-xl border border-red-200 font-medium">
                         Veriler yüklenirken hata oluştu. Lütfen bağlantınızı kontrol edin.
@@ -59,7 +59,7 @@ export const InstitutionDashboard: React.FC = () => {
 
     return (
         <div className="flex min-h-screen bg-gray-50 font-sans">
-            <InstitutionSidebar />
+            <Sidebar />
             <main className="flex-1 p-8 space-y-6">
 
                 {/* KURUMSAL KARŞILAMA BANNERI */}

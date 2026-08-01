@@ -1,43 +1,45 @@
 import axiosInstance from './axios';
+import { z } from 'zod';
 import type { CreateEmployeeInput, UpdateEmployeeInput } from '../features/institutions/schemas/employee.schema';
 
-export interface Employee {
-    id: string;
-    firstName: string;
-    lastName: string;
-    role: string;
-    lastLatitude?: number;
-    lastLongitude?: number;
-    lastLocationAt?: string;
-}
+export const employeeSchema = z.object({
+    id: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    role: z.string(),
+    lastLatitude: z.number().optional(),
+    lastLongitude: z.number().optional(),
+    lastLocationAt: z.string().optional(),
+});
 
-// 1. Tüm çalışanları getir
+export type Employee = z.infer<typeof employeeSchema>;
+
 export const fetchEmployees = async (): Promise<Employee[]> => {
     const response = await axiosInstance.get('/employees');
     return response.data;
 };
 
-// 2. Dashboard istatistiklerini getir
 export const fetchDashboardStats = async () => {
     const response = await axiosInstance.get('/employees/dashboard');
     return response.data;
 };
 
-// 3. Yeni çalışan ekle
 export const createEmployee = async (data: CreateEmployeeInput) => {
     const response = await axiosInstance.post('/employees', data);
     return response.data;
 };
 
-// 4. Çalışan güncelle
 export const updateEmployee = async (id: string, data: UpdateEmployeeInput) => {
     const response = await axiosInstance.patch(`/employees/${id}`, data);
     return response.data;
 };
 
-// Tekil çalışan verisini getiren API isteği
-export const fetchEmployeeById = async (id: string) => {
-    // axios instance adın projende 'axiosInstance' veya 'api' olabilir, kendi projene göre kontrol et.
+export const fetchEmployeeById = async (id: string): Promise<Employee> => {
     const response = await axiosInstance.get(`/employees/${id}`);
     return response.data;
+};
+
+export const getEmployeeTasks = async (employeeId: string) => {
+    const response = await axiosInstance.get(`/tasks/employee/${employeeId}`);
+    return Array.isArray(response.data) ? response.data : (response.data.data || []);
 };

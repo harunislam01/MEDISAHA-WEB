@@ -1,12 +1,15 @@
 import axiosInstance from './axios';
+import { z } from 'zod';
 
-export interface CreateTransactionDto {
-    title: string;
-    amount: number;
-    type: 'INCOME' | 'EXPENSE';
-    date: string;
-    description?: string;
-}
+export const CreateTransaction = z.object({
+    title: z.string(),
+    amount: z.number(),
+    type: z.enum(['INCOME', 'EXPENSE']),
+    date: z.string(),
+    description: z.string().optional(),
+});
+
+export type CreateTransactionDto = z.infer<typeof CreateTransaction>;
 
 export const fetchTransactions = async () => {
     const response = await axiosInstance.get('/financials');

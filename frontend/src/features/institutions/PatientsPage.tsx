@@ -1,158 +1,118 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { InstitutionSidebar } from './InstitutionSidebar';
+import { Sidebar } from '../Sidebar';
 import { fetchPatients, createPatient, updatePatient } from '../../api/patients';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { FormInput } from '../../components/FormInput';
+import { DataTable, type Column } from '../../components/DataTable';
+import toast from 'react-hot-toast';
+
+export const PatientSchema = z.object({
+    id: z.string(), identityNo: z.string(), name: z.string(), phone: z.string(), createdAt: z.string(), isActive: z.boolean(),
+});
+type Patient = z.infer<typeof PatientSchema>;
+
+const PatientFormSchema = z.object({
+    identityNo: z.string().length(11, 'T.C. Kimlik No 11 haneli olmalıdır.'),
+    name: z.string().min(2, 'Ad soyad zorunludur.'),
+    phone: z.string().min(10, 'Geçerli bir telefon girin.'),
+    address: z.string().min(5, 'Adres zorunludur.'),
+    description: z.string().optional(),
+});
+type PatientFormData = z.infer<typeof PatientFormSchema>;
 
 export const PatientsPage: React.FC = () => {
     const navigate = useNavigate();
-    const [patients, setPatients] = useState<any[]>([]);
+    const queryClient = useQueryClient();
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
 
-    // Backend Patient modeline uygun state'ler
-    const [name, setName] = useState('');
-    const [identityNo, setIdentityNo] = useState('');
-    const [phone, setPhone] = useState('');
-    const [address, setAddress] = useState('');
-    const [description, setDescription] = useState('');
+    const { register: registerSearch, watch } = useForm({ defaultValues: { search: '' } });
+    const searchTerm = watch('search');
 
-    const loadPatients = async (search = '') => {
-        try {
-            const data = await fetchPatients(search);
-            setPatients(data);
-        } catch (error) {
-            alert('Hastalar yüklenirken bir hata oluştu.');
-        }
-    };
+    const { register, handleSubmit, reset, formState: { errors } } = useForm<PatientFormData>({
+        resolver: zodResolver(PatientFormSchema),
+        defaultValues: { name: '', identityNo: '', phone: '', address: '', description: '' }
+    });
 
-    // Arama kutusuna yazıldıkça listeyi yenile (Debounce ile backend'i yormadan)
-    useEffect(() => {
-        const delayDebounceFn = setTimeout(() => {
-            loadPatients(searchTerm);
-        }, 500);
+    const { data: patients = [], isLoading } = useQuery({
+        queryKey: ['patients', searchTerm],
+        queryFn: () => fetchPatients(searchTerm)
+    });
 
-        return () => clearTimeout(delayDebounceFn);
-    }, [searchTerm]);
+    const createPatientMutation = useMutation({
+        mutationFn: (data: PatientFormData) => createPatient(data),
+        onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['patients'] }); setIsModalOpen(false); reset(); toast.success('Hasta başarıyla kaydedildi!'); },
+        onError: (err: any) => toast.error(err.response?.data?.message || 'Hasta kaydı oluşturulurken hata oluştu.')
+    });
 
-    const handleCreatePatient = async (e: React.FormEvent) => {
-        e.preventDefault();
-        try {
-            await createPatient({ name, identityNo, phone, address, description });
-            setIsModalOpen(false);
-            // Formu temizle
-            setName(''); setIdentityNo(''); setPhone(''); setAddress(''); setDescription('');
-            loadPatients(searchTerm);
-            alert('Hasta başarıyla kaydedildi!');
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Hasta kaydı oluşturulurken hata oluştu.');
-        }
-    };
+    const toggleActiveMutation = useMutation({
+        mutationFn: ({ id, currentStatus }: { id: string, currentStatus: boolean }) => updatePatient(id, { isActive: !currentStatus }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['patients'] }),
+        onError: () => toast.error('İşlem başarısız.')
+    });
 
-    const handleToggleActive = async (id: string, currentStatus: boolean) => {
-        try {
-            await updatePatient(id, { isActive: !currentStatus });
-            loadPatients(searchTerm);
-        } catch (err) {
-            alert('İşlem başarısız.');
-        }
-    };
+    const columns: Column<Patient>[] = [
+        { header: 'T.C. Kimlik No', cell: (row) => <span className="font-medium text-gray-900">{row.identityNo}</span> },
+        { header: 'Hasta Adı', cell: (row) => row.name },
+        { header: 'Telefon', cell: (row) => <span className="text-gray-500">{row.phone}</span> },
+        { header: 'Kayıt Tarihi', cell: (row) => new Date(row.createdAt).toLocaleDateString('tr-TR') },
+        {
+            header: 'Durum',
+            cell: (row) => (
+                <button
+                    onClick={(e) => { e.stopPropagation(); toggleActiveMutation.mutate({ id: row.id, currentStatus: row.isActive }); }}
+                    disabled={toggleActiveMutation.isPending}
+                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50 ${row.isActive ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-red-50 text-red-700 hover:bg-red-100'}`}
+                >
+                    {toggleActiveMutation.isPending ? '...' : (row.isActive ? 'Aktif' : 'Pasif')}
+                </button>
+            )
+        },
+    ];
 
     return (
         <div className="flex min-h-screen bg-gray-50">
-            <InstitutionSidebar />
+            <Sidebar />
             <main className="flex-1 p-8 space-y-6">
                 <div className="flex items-center justify-between">
-                    <div>
-                        <h2 className="text-2xl font-bold text-gray-900">Hasta Yönetimi</h2>
-                        <p className="text-sm text-gray-500">Kurumunuza bağlı hastaları listeleyin ve yeni hasta kaydı oluşturun.</p>
-                    </div>
-                    <button
-                        onClick={() => setIsModalOpen(true)}
-                        className="px-4 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 shadow-md cursor-pointer"
-                    >
-                        + Yeni Hasta Ekle
-                    </button>
+                    <div><h2 className="text-2xl font-bold text-gray-900">Hasta Yönetimi</h2><p className="text-sm text-gray-500">Kurumunuza bağlı hastaları listeleyin ve yeni hasta kaydı oluşturun.</p></div>
+                    <button onClick={() => setIsModalOpen(true)} className="px-4 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 shadow-md cursor-pointer">+ Yeni Hasta Ekle</button>
                 </div>
 
-                {/* Arama Çubuğu */}
                 <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-xs">
-                    <input
-                        type="text"
-                        placeholder="İsim veya T.C. Kimlik No ile ara..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full max-w-md px-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent"
-                    />
+                    <div className="w-full max-w-md"><FormInput label="" type="text" placeholder="İsim veya T.C. Kimlik No ile ara..." register={registerSearch('search')} /></div>
                 </div>
 
-                {/* Tablo */}
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-gray-50 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                <th className="p-4">T.C. Kimlik No</th>
-                                <th className="p-4">Hasta Adı</th>
-                                <th className="p-4">Telefon</th>
-                                <th className="p-4">Kayıt Tarihi</th>
-                                <th className="p-4">Durum</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
-                            {patients.length === 0 ? (
-                                <tr>
-                                    <td colSpan={5} className="p-8 text-center text-gray-400">
-                                        Aramanıza uygun hasta bulunamadı.
-                                    </td>
-                                </tr>
-                            ) : (
-                                patients.map((pat) => (
-                                    <tr
-                                        key={pat.id}
-                                        onClick={() => navigate(`/institution-panel/patients/${pat.id}`)}
-                                        className="hover:bg-gray-50/50 transition-colors cursor-pointer"
-                                    >
-                                        <td className="p-4 font-medium text-gray-900">{pat.identityNo}</td>
-                                        <td className="p-4">{pat.name}</td>
-                                        <td className="p-4 text-gray-500">{pat.phone}</td>
-                                        <td className="p-4">{new Date(pat.createdAt).toLocaleDateString('tr-TR')}</td>
-                                        <td className="p-4">
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleToggleActive(pat.id, pat.isActive);
-                                                }}
-                                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer ${pat.isActive ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-red-50 text-red-700 hover:bg-red-100'}`}
-                                            >
-                                                {pat.isActive ? 'Aktif' : 'Pasif'}
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </main>
+                <DataTable columns={columns} data={patients} isLoading={isLoading} emptyMessage="Aramanıza uygun hasta bulunamadı." onRowClick={(row) => navigate(`/institution-panel/patients/${row.id}`)} />
 
-            {/* Modal */}
-            {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-                        <h3 className="text-lg font-bold mb-4">Yeni Hasta Ekle</h3>
-                        <form onSubmit={handleCreatePatient} className="space-y-4">
-                            <input type="text" placeholder="T.C. Kimlik No" value={identityNo} onChange={(e) => setIdentityNo(e.target.value)} maxLength={11} className="w-full border p-2 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none" required />
-                            <input type="text" placeholder="Hasta Adı Soyadı" value={name} onChange={(e) => setName(e.target.value)} className="w-full border p-2 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none" required />
-                            <input type="tel" placeholder="Telefon Numarası" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full border p-2 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none" required />
-                            <textarea placeholder="Adres" value={address} onChange={(e) => setAddress(e.target.value)} className="w-full border p-2 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none resize-none" rows={2} required />
-                            <textarea placeholder="Açıklama (Opsiyonel)" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full border p-2 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none resize-none" rows={2} />
-                            <div className="flex justify-end gap-3 mt-4">
-                                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer">İptal</button>
-                                <button type="submit" className="px-4 py-2 text-sm text-white bg-sky-600 rounded-lg hover:bg-sky-700 cursor-pointer">Kaydet</button>
-                            </div>
-                        </form>
+                {isModalOpen && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                            <h3 className="text-lg font-bold mb-4">Yeni Hasta Ekle</h3>
+                            <form onSubmit={handleSubmit((data) => createPatientMutation.mutate(data))} className="space-y-4">
+                                <FormInput label="" type="text" placeholder="T.C. Kimlik No" register={register('identityNo')} error={errors.identityNo?.message} />
+                                <FormInput label="" type="text" placeholder="Hasta Adı Soyadı" register={register('name')} error={errors.name?.message} />
+                                <FormInput label="" type="tel" placeholder="Telefon Numarası" register={register('phone')} error={errors.phone?.message} />
+
+                                <div>
+                                    <textarea placeholder="Adres" {...register('address')} className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none resize-none" rows={2} />
+                                    {errors.address && <p className="text-xs text-red-500 mt-1">{errors.address.message}</p>}
+                                </div>
+
+                                <textarea placeholder="Açıklama (Opsiyonel)" {...register('description')} className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none resize-none" rows={2} />
+
+                                <div className="flex justify-end gap-3 mt-4">
+                                    <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer">İptal</button>
+                                    <button type="submit" disabled={createPatientMutation.isPending} className="px-4 py-2 text-sm text-white bg-sky-600 rounded-lg hover:bg-sky-700 cursor-pointer disabled:opacity-50">{createPatientMutation.isPending ? 'Kaydediliyor...' : 'Kaydet'}</button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
+            </main>
         </div>
     );
 };

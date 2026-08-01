@@ -1,58 +1,58 @@
-import React, { useState, useEffect } from 'react';
-import { EmployeeSidebar } from './EmployeeSidebar';
+import React, { useState } from 'react';
+import { Sidebar } from '../Sidebar';
 import { useGetMyTasks, useUpdateTaskStatus } from '../../hooks/useTasks';
 import { useUpdateEmployee, useGetEmployee } from '../../hooks/useEmployees';
 import { useLocationTracker } from '../../hooks/useLocationTracker';
+import toast from 'react-hot-toast';
 
-export const EmployeeDashboard: React.FC = () => {
-    const { data: myTasks = [], isLoading: isTasksLoading } = useGetMyTasks();
-    const { mutate: updateStatus, isPending: isUpdating } = useUpdateTaskStatus();
-    const { mutateAsync: updateEmployee } = useUpdateEmployee();
-
-    // Sadece başlangıçta LocalStorage'dan ID almak için kullanıyoruz
-    const [localUser, setLocalUser] = useState<any>(null);
-
-    // YENİ: Görev sekmeleri için state (Aktif / Tamamlanan)
-    const [taskTab, setTaskTab] = useState<'ACTIVE' | 'COMPLETED'>('ACTIVE');
-
-    useEffect(() => {
-        const storedUser = localStorage.getItem('medisaha_user');
-        if (storedUser) {
+const getStoredUser = () => {
+    if (typeof window !== 'undefined') {
+        const stored = localStorage.getItem('medisaha_user');
+        if (stored) {
             try {
-                setLocalUser(JSON.parse(storedUser));
+                return JSON.parse(stored);
             } catch (e) {
                 console.error("Kullanıcı verisi parse edilemedi", e);
             }
         }
-    }, []);
+    }
+    return null;
+};
 
-    // CANLI VERİ BAĞLANTISI: Arka planda veritabanından kullanıcının güncel durumunu çeker
+export const EmployeeDashboard: React.FC = () => {
+    const [localUser, setLocalUser] = useState<any>(getStoredUser);
+
+    const [taskTab, setTaskTab] = useState<'ACTIVE' | 'COMPLETED'>('ACTIVE');
+
+    const { data: myTasks = [], isLoading: isTasksLoading } = useGetMyTasks();
+    const { mutate: updateStatus, isPending: isUpdating } = useUpdateTaskStatus();
+    const { mutateAsync: updateEmployee } = useUpdateEmployee();
+
     const { data: liveUser, isLoading: isUserLoading } = useGetEmployee(localUser?.id);
 
-    // Ekranda her zaman canlı veriyi (varsa) veya geçici olarak local veriyi kullan
     const activeUser = liveUser || localUser;
-    // BUNU EKLE: Kullanıcı mesaideyse arka planda konumunu 3 dakikada bir günceller
+
     useLocationTracker(activeUser?.id, activeUser?.isOnShift, updateEmployee);
 
     const handleShiftToggle = async () => {
         if (!activeUser || !activeUser.id) {
-            alert("Kullanıcı ID bulunamadı. Lütfen giriş (login) yaparken bilgilerin LocalStorage'a doğru kaydedildiğinden emin olun.");
+            toast.error("Kullanıcı bilgisi bulunamadı. Lütfen tekrar giriş yapın.");
             return;
         }
 
         const isStartingShift = !activeUser.isOnShift;
 
         if (isStartingShift) {
-            // 🚀 MESAİYE BAŞLARKEN KONUM AL
             if (!navigator.geolocation) {
-                alert("Tarayıcınız veya cihazınız konum özelliğini desteklemiyor.");
+                toast.error("Tarayıcınız veya cihazınız konum özelliğini desteklemiyor.");
                 return;
             }
 
             navigator.geolocation.getCurrentPosition(
                 async (position) => {
                     try {
-                        await updateEmployee({
+
+                        const updateData = {
                             id: activeUser.id,
                             data: {
                                 isOnShift: true,
@@ -60,7 +60,10 @@ export const EmployeeDashboard: React.FC = () => {
                                 lastLongitude: position.coords.longitude,
                                 lastLocationAt: new Date().toISOString()
                             }
-                        });
+                        };
+
+                        await updateEmployee(updateData);
+
 
                         const updatedUser = {
                             ...activeUser,
@@ -73,16 +76,16 @@ export const EmployeeDashboard: React.FC = () => {
 
                     } catch (error: any) {
                         const errorMessage = error.response?.data?.message || "Mesai durumu güncellenirken bir sorun oluştu.";
-                        alert(`İşlem Reddedildi:\n\n${errorMessage}`);
+                        toast.error(`İşlem Reddedildi:\n\n${errorMessage}`);
                     }
                 },
                 (_error) => {
-                    alert("Haritada görünebilmeniz için tarayıcıdan konum erişimine İZİN VERMELİSİNİZ!");
+                    toast.error("Haritada görünebilmeniz için tarayıcıdan konum erişimine İZİN VERMELİSİNİZ!");
                 },
-                { enableHighAccuracy: true } // GPS'ten en net konumu almaya zorlar
+                { enableHighAccuracy: true }
             );
         } else {
-            // 🛑 MESAİYİ BİTİRİRKEN (Konum almaya gerek yok)
+
             try {
                 await updateEmployee({
                     id: activeUser.id,
@@ -95,7 +98,7 @@ export const EmployeeDashboard: React.FC = () => {
 
             } catch (error: any) {
                 const errorMessage = error.response?.data?.message || "Mesai durumu güncellenirken bir sorun oluştu.";
-                alert(`İşlem Reddedildi:\n\n${errorMessage}`);
+                toast.error(`İşlem Reddedildi:\n\n${errorMessage}`);
             }
         }
     };
@@ -106,18 +109,16 @@ export const EmployeeDashboard: React.FC = () => {
         { value: 'COMPLETED', label: 'Tamamlandı' },
     ];
 
-    // YENİ: Görevleri durumlarına göre filtreliyoruz
     const activeTasks = myTasks.filter((task: any) => task.status !== 'COMPLETED');
     const completedTasks = myTasks.filter((task: any) => task.status === 'COMPLETED');
     const displayedTasks = taskTab === 'ACTIVE' ? activeTasks : completedTasks;
 
     return (
         <div className="flex min-h-screen bg-gray-50">
-            <EmployeeSidebar />
+            <Sidebar />
 
             <main className="flex-1 p-8">
 
-                {/* 🚀 YENİ: HOŞGELDİNİZ MESAJI */}
                 <div className="mb-8">
                     <h1 className="text-3xl font-extrabold text-gray-900">
                         Hoşgeldiniz, {activeUser?.name?.split(' ')[0] || 'Değerli Çalışanımız'} 👋
@@ -125,7 +126,7 @@ export const EmployeeDashboard: React.FC = () => {
                     <p className="text-gray-500 mt-1">Saha operasyonlarınızı ve görevlerinizi buradan yönetebilirsiniz.</p>
                 </div>
 
-                {/* MESAİ KONTROL PANELİ */}
+
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between mb-10">
                     <div>
                         <h3 className="text-xl font-bold text-gray-900">Mesai Durumu</h3>
@@ -153,22 +154,20 @@ export const EmployeeDashboard: React.FC = () => {
                     </button>
                 </div>
 
-                {/* YENİ: SEKME (TAB) YAPISI */}
+
                 <div className="flex items-center justify-between mb-6">
                     <h2 className="text-2xl font-bold text-gray-900">Görevlerim</h2>
 
                     <div className="flex bg-gray-200/50 p-1 rounded-lg">
                         <button
                             onClick={() => setTaskTab('ACTIVE')}
-                            className={`px-4 py-2 rounded-md text-sm font-semibold transition-all cursor-pointer ${taskTab === 'ACTIVE' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                                }`}
+                            className={`px-4 py-2 rounded-md text-sm font-semibold transition-all cursor-pointer ${taskTab === 'ACTIVE' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
                         >
                             Aktif Görevler ({activeTasks.length})
                         </button>
                         <button
                             onClick={() => setTaskTab('COMPLETED')}
-                            className={`px-4 py-2 rounded-md text-sm font-semibold transition-all cursor-pointer ${taskTab === 'COMPLETED' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                                }`}
+                            className={`px-4 py-2 rounded-md text-sm font-semibold transition-all cursor-pointer ${taskTab === 'COMPLETED' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
                         >
                             Geçmiş Görevler ({completedTasks.length})
                         </button>
@@ -203,7 +202,6 @@ export const EmployeeDashboard: React.FC = () => {
                                     </div>
                                     <h3 className="font-bold text-gray-800 text-lg mb-1">{task.patient?.name || 'Bilinmeyen Hasta'}</h3>
 
-                                    {/* 🚀 AŞAMA 2: HASTA İLETİŞİM VE ADRES BİLGİSİ */}
                                     <div className="text-xs text-gray-500 mb-3 space-y-1">
                                         <p>📞 {task.patient?.phone || 'Telefon yok'}</p>
                                         <p className="line-clamp-2">📍 {task.patient?.address || 'Adres girilmemiş.'}</p>
@@ -215,7 +213,6 @@ export const EmployeeDashboard: React.FC = () => {
                                 </div>
 
                                 <div className="mt-auto flex flex-col gap-3">
-                                    {/* 🚀 AŞAMA 2: AKSİYON BUTONLARI (ARAMA & NAVİGASYON) */}
                                     {taskTab === 'ACTIVE' && (
                                         <div className="grid grid-cols-2 gap-2">
                                             <a
@@ -235,9 +232,9 @@ export const EmployeeDashboard: React.FC = () => {
                                         </div>
                                     )}
 
-                                    {/* DURUM GÜNCELLEME */}
                                     <div className="border-t border-gray-100 pt-3">
                                         <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Görev Durumu</label>
+
                                         <select
                                             value={task.status}
                                             onChange={(e) => updateStatus({ taskId: task.id, status: e.target.value })}

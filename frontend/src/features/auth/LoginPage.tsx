@@ -1,20 +1,20 @@
 import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from 'react-router-dom'; // YENİ: useNavigate eklendi
+import { useNavigate } from 'react-router-dom';
 import { loginSchema } from "./schemas/auth.schema";
 import type { LoginFormData } from "./schemas/auth.schema";
 import { useLoginMutation } from "../../hooks/useAuthMutations";
+import { FormInput } from "../../components/FormInput"; // YENİ: FormInput eklendi
 
 const LoginPage: React.FC = () => {
-    const navigate = useNavigate(); // YENİ
+    const navigate = useNavigate();
     const { mutate: login, isPending } = useLoginMutation();
     const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
         resolver: zodResolver(loginSchema)
     });
 
     const onSubmit = (data: LoginFormData) => {
-        // YENİ: Giriş başarılı olunca role göre yönlendirme
         login(data, {
             onSuccess: (response) => {
                 const role = response.user?.role;
@@ -25,7 +25,7 @@ const LoginPage: React.FC = () => {
                 } else if (role === 'ADMIN') {
                     navigate('/institutions');
                 } else {
-                    navigate('/'); // Varsayılan durum
+                    navigate('/');
                 }
             }
         });
@@ -40,27 +40,23 @@ const LoginPage: React.FC = () => {
                 </div>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700">E-posta</label>
-                        <input
-                            {...register('email')}
-                            type="email"
-                            placeholder="ornek@medisaha.com"
-                            className="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-sm shadow-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-                        />
-                        {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email.message}</p>}
-                    </div>
 
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700">Şifre</label>
-                        <input
-                            {...register('password')}
-                            type="password"
-                            placeholder="••••••"
-                            className="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-sm shadow-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-                        />
-                        {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password.message}</p>}
-                    </div>
+                    {/* YENİ: Merkezi FormInput Kullanımı */}
+                    <FormInput
+                        label="E-posta"
+                        type="email"
+                        placeholder="ornek@medisaha.com"
+                        register={register('email')}
+                        error={errors.email?.message as string}
+                    />
+
+                    <FormInput
+                        label="Şifre"
+                        type="password"
+                        placeholder="••••••"
+                        register={register('password')}
+                        error={errors.password?.message as string}
+                    />
 
                     <button
                         type="submit"
@@ -70,11 +66,6 @@ const LoginPage: React.FC = () => {
                         {isPending ? 'Giriş Yapılıyor...' : 'Giriş Yap'}
                     </button>
                 </form>
-
-                {/* <p className="text-center text-sm text-slate-600 mt-4">
-                    Hesabınız yok mu?{' '}
-                    <Link to="/register" className="font-medium text-sky-600 hover:text-sky-500">Kayıt Ol</Link>
-                </p> */}
             </div>
         </div>
     );

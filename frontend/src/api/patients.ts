@@ -1,15 +1,18 @@
 import axiosInstance from './axios';
+import { z } from 'zod';
 
-export interface Patient {
-    id: string;
-    name: string;
-    identityNo: string;
-    phone: string;
-    address: string;
-    description?: string;
-    isActive: boolean;
-    createdAt: string;
-}
+export const patient = z.object({
+    id: z.string(),
+    name: z.string(),
+    identityNo: z.string(),
+    phone: z.string(),
+    address: z.string(),
+    description: z.string().optional(),
+    isActive: z.boolean(),
+    createdAt: z.string(),
+});
+
+export type Patient = z.infer<typeof patient>;
 
 // 1. Listeleme ve Arama
 export const fetchPatients = async (search?: string): Promise<Patient[]> => {

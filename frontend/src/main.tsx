@@ -1,30 +1,49 @@
-import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
-
-// 1. Gerekli sarmallayıcı paketleri içeri alıyoruz
 import { Provider } from 'react-redux'
-import { store } from './store' // Kendi store dosyanın gerçek yolu
+import { store } from './store'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Toaster } from 'react-hot-toast'
 
-// 2. TanStack Query için bir client örneği oluşturuyoruz
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      refetchOnWindowFocus: false, // Sayfa değiştirip dönünce otomatik istek atmasın
-      retry: false, // İstek patlarsa tekrar tekrar backend'i yormasın
+      retry: false,
     },
   },
 })
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    {/* 3. Uygulamayı önce Redux Provider, sonra QueryClientProvider ile sarmallıyoruz */}
-    <Provider store={store}>
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>
-    </Provider>
-  </React.StrictMode>,
+  <Provider store={store}>
+    <QueryClientProvider client={queryClient}>
+      <App />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: '#363636',
+            color: '#fff',
+            borderRadius: '12px',
+            padding: '12px 16px',
+            fontSize: '14px',
+          },
+          success: {
+            iconTheme: {
+              primary: '#10b981',
+              secondary: '#fff',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: '#ef4444',
+              secondary: '#fff',
+            },
+          },
+        }}
+      />
+
+    </QueryClientProvider>
+  </Provider>,
 )

@@ -1,92 +1,95 @@
-import React, { useState, useEffect } from 'react';
-import { EmployeeSidebar } from './EmployeeSidebar';
+import React, { useEffect } from 'react';
+import { Sidebar } from '../Sidebar';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { FormInput } from '../../components/FormInput';
+import toast from 'react-hot-toast';
 
 export const EmployeeProfile: React.FC = () => {
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [phone, setPhone] = useState('');
-    const [identityNo, setIdentityNo] = useState('');
-    const [title, setTitle] = useState('');
-    const [password, setPassword] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [fetching, setFetching] = useState(true);
+    const queryClient = useQueryClient();
 
-    // Sayfa açıldığında veritabanından güncel bilgileri çek
-    useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                const storedUser = localStorage.getItem('medisaha_user');
-                if (!storedUser) return;
-                const parsedUser = JSON.parse(storedUser);
+    const storedUser = localStorage.getItem('medisaha_user');
+    const parsedUser = storedUser ? JSON.parse(storedUser) : null;
+    const userId = parsedUser?.id;
 
-                const token = localStorage.getItem('medisaha_token');
-                const response = await fetch(`http://localhost:3000/employees/${parsedUser.id}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+    const { register, handleSubmit, reset, formState: { errors } } = useForm({
+        defaultValues: {
+            name: '',
+            email: '',
+            phone: '',
+            identityNo: '',
+            title: '',
+            password: ''
+        }
+    });
 
-                if (response.ok) {
-                    const data = await response.json();
-                    setName(data.name || '');
-                    setEmail(data.email || '');
-                    setPhone(data.phone || '');
-                    setIdentityNo(data.identityNo || '');
-                    setTitle(data.title || '');
-                }
-            } catch (err) {
-                console.error("Profil bilgileri alınamadı:", err);
-            } finally {
-                setFetching(false);
-            }
-        };
-
-        fetchProfile();
-    }, []);
-
-    const handleUpdate = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-
-        try {
-            const storedUser = localStorage.getItem('medisaha_user');
-            if (!storedUser) return;
-            const parsedUser = JSON.parse(storedUser);
-
+    const { data: profileData, isLoading: isFetching } = useQuery({
+        queryKey: ['employeeProfile', userId],
+        queryFn: async () => {
             const token = localStorage.getItem('medisaha_token');
-            const response = await fetch(`http://localhost:3000/employees/${parsedUser.id}`, {
+            const response = await fetch(`http://localhost:3000/employees/${userId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!response.ok) throw new Error('Profil yüklenemedi');
+            return response.json();
+        },
+        enabled: !!userId,
+    });
+
+    useEffect(() => {
+        if (profileData) {
+            reset({
+                name: profileData.name || '',
+                email: profileData.email || '',
+                phone: profileData.phone || '',
+                identityNo: profileData.identityNo || '',
+                title: profileData.title || '',
+                password: ''
+            });
+        }
+    }, [profileData, reset]);
+
+    const updateMutation = useMutation({
+        mutationFn: async (updateData: any) => {
+            const token = localStorage.getItem('medisaha_token');
+            const response = await fetch(`http://localhost:3000/employees/${userId}`, {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({
-                    name,
-                    phone,
-                    identityNo,
-                    title,
-                    ...(password ? { password } : {})
-                })
+                body: JSON.stringify(updateData)
             });
-
             if (!response.ok) throw new Error('Güncelleme başarısız oldu.');
-
-            const updated = await response.json();
-            // LocalStorage'daki bilgileri de güncelleyelim
+            return response.json();
+        },
+        onSuccess: (updated) => {
             const newUserData = { ...parsedUser, ...updated };
             localStorage.setItem('medisaha_user', JSON.stringify(newUserData));
 
-            setPassword('');
-            alert('Profiliniz veritabanında başarıyla güncellendi!');
-        } catch (err) {
-            alert('Güncelleme sırasında bir hata oluştu.');
-        } finally {
-            setLoading(false);
+            reset(formValues => ({ ...formValues, password: '' }));
+
+            queryClient.invalidateQueries({ queryKey: ['employeeProfile', userId] });
+            toast.success('Profiliniz başarıyla güncellendi!');
+        },
+        onError: (err) => {
+            console.error(err);
+            toast.error('Güncelleme sırasında bir hata oluştu.');
         }
+    });
+
+    const onSubmit = (formData: any) => {
+        const payload = { ...formData };
+        if (!payload.password) {
+            delete payload.password;
+        }
+        updateMutation.mutate(payload);
     };
 
-    if (fetching) {
+    if (isFetching) {
         return (
             <div className="flex min-h-screen bg-gray-50">
-                <EmployeeSidebar />
+                <Sidebar />
                 <main className="flex-1 p-8 flex items-center justify-center">
                     <p className="text-gray-500 font-medium animate-pulse">Profil yükleniyor...</p>
                 </main>
@@ -96,87 +99,66 @@ export const EmployeeProfile: React.FC = () => {
 
     return (
         <div className="flex min-h-screen bg-gray-50 font-sans">
-            <EmployeeSidebar />
+            <Sidebar />
             <main className="flex-1 p-8 max-w-4xl">
                 <div className="mb-8">
                     <h2 className="text-2xl font-bold text-gray-900">Profil Bilgilerim</h2>
                     <p className="text-sm text-gray-500 mt-1">Kişisel bilgilerinizi buradan düzenleyebilir ve veritabanında güncelleyebilirsiniz.</p>
                 </div>
 
-                <form onSubmit={handleUpdate} className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-6">
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-2">E-Posta (Sistem Kimliği)</label>
-                        <input
-                            type="email"
-                            disabled
-                            value={email}
-                            className="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed text-sm"
+                <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-6">
+
+
+                    <FormInput
+                        label="E-Posta (Sistem Kimliği)"
+                        type="email"
+                        disabled
+                        register={register('email')}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <FormInput
+                            label="Ad Soyad"
+                            type="text"
+                            register={register('name', { required: "Ad Soyad zorunludur" })}
+                            error={errors.name?.message as string}
+                        />
+                        <FormInput
+                            label="Telefon Numarası"
+                            type="text"
+                            register={register('phone', { required: "Telefon zorunludur" })}
+                            error={errors.phone?.message as string}
                         />
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label className="block text-sm font-semibold text-gray-700 mb-2">Ad Soyad</label>
-                            <input
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                                required
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-semibold text-gray-700 mb-2">Telefon Numarası</label>
-                            <input
-                                type="text"
-                                value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label className="block text-sm font-semibold text-gray-700 mb-2">T.C. Kimlik Numarası</label>
-                            <input
-                                type="text"
-                                value={identityNo}
-                                onChange={(e) => setIdentityNo(e.target.value)}
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                                required
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-semibold text-gray-700 mb-2">Unvan</label>
-                            <input
-                                type="text"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-2">Yeni Şifre (İsteğe bağlı)</label>
-                        <input
-                            type="password"
-                            placeholder="Değiştirmek istemiyorsanız boş bırakın"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                        <FormInput
+                            label="T.C. Kimlik Numarası"
+                            type="text"
+                            register={register('identityNo', { required: "T.C. Kimlik zorunludur" })}
+                            error={errors.identityNo?.message as string}
+                        />
+                        <FormInput
+                            label="Unvan"
+                            type="text"
+                            register={register('title', { required: "Unvan zorunludur" })}
+                            error={errors.title?.message as string}
                         />
                     </div>
+
+                    <FormInput
+                        label="Yeni Şifre (İsteğe bağlı)"
+                        type="password"
+                        placeholder="Değiştirmek istemiyorsanız boş bırakın"
+                        register={register('password')}
+                    />
 
                     <button
                         type="submit"
-                        disabled={loading}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-md transition-all text-sm"
+                        disabled={updateMutation.isPending}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-md transition-all text-sm disabled:opacity-50"
                     >
-                        {loading ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
+                        {updateMutation.isPending ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
                     </button>
                 </form>
             </main>

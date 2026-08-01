@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useGetEmployees } from '../../hooks/useEmployees';
 import { useAssignTask } from '../../hooks/useTasks';
+import toast from 'react-hot-toast';
 
-interface AssignTaskModalProps {
+type AssignTaskModalProps = {
     taskId: string;
     isOpen: boolean;
     onClose: () => void;
@@ -15,10 +16,8 @@ export const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
 }) => {
     const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
 
-    // 1. Çalışanları çekmek için var olan hook
     const { data: employees = [], isLoading: isEmployeesLoading } = useGetEmployees();
 
-    // 2. Görev atama işlemi için var olan hook
     const { mutate: assignTask, isPending: isAssigning } = useAssignTask();
 
     if (!isOpen) return null;
@@ -33,11 +32,11 @@ export const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
                 onSuccess: () => {
                     setSelectedEmployeeId('');
                     onClose();
-                    alert('Görev başarıyla çalışana atandı!');
+                    toast.success('Görev başarıyla çalışana atandı!');
                 },
                 onError: (err: any) => {
                     console.error(err);
-                    alert(err.response?.data?.message || 'Atama yapılırken bir hata oluştu.');
+                    toast.error(err.response?.data?.message || 'Atama yapılırken bir hata oluştu.');
                 },
             }
         );
@@ -70,9 +69,8 @@ export const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
                                 required
                                 className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-sky-500 outline-none bg-white"
                             >
-                                <option value="">-- Lütfen bir çalışan seçin --</option>
+                                <option value=""> Lütfen bir çalışan seçin </option>
                                 {employees.map((emp: any) => {
-                                    // İsim yoksa email adresini göster!
                                     const displayName = emp.name || emp.email || 'İsimsiz Çalışan';
                                     return (
                                         <option key={emp.id} value={emp.id}>

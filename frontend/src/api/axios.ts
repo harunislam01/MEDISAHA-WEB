@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { store } from '../store';
 
-
 const axiosInstance = axios.create({
     baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000',
     timeout: 10000,
@@ -10,15 +9,26 @@ const axiosInstance = axios.create({
     },
 });
 
-// Request Interceptor: Her istek çıkmadan hemen önce çalışır
 axiosInstance.interceptors.request.use(
     (config) => {
-        // Redux Store'dan güncel state'i ve token'ı çekiyoruz
-        const token = store.getState().auth.token;
+        let token = store.getState()?.auth?.token;
+
+        if (!token) {
+            try {
+                token = localStorage.getItem('medisaha_token');
+
+                if (token && token.startsWith('"') && token.endsWith('"')) {
+                    token = token.slice(1, -1);
+                }
+            } catch (error) {
+                console.error("LocalStorage token okuma hatası:", error);
+            }
+        }
 
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }
+
         return config;
     },
     (error) => {
@@ -26,12 +36,12 @@ axiosInstance.interceptors.request.use(
     }
 );
 
-// Response Interceptor: Backend'den hata döndüğünde (Örn: Token süresi bittiyse) yakalar
 axiosInstance.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response && error.response.status === 401) {
-            // Token geçersiz veya süresi dolmuşsa kullanıcıyı temizle ve login'e at
+        const isAuthRequest = error.config?.url?.includes('/login') || error.config?.url?.includes('/auth');
+
+        if (error.response && error.response.status === 401 && !isAuthRequest) {
             store.dispatch({ type: 'auth/logout' });
             window.location.href = '/login';
         }
