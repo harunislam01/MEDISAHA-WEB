@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from "@nestjs/common";
 import { EmployeesRepository } from "./employees.repository";
 import { CreateEmployeeDto, UpdateEmployeeDto } from "./dto/employee.dto";
+import { CreatePatientDto } from "../patients/dto/create-patient.dto";
+import { Prisma } from "@prisma/client";
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -30,9 +32,9 @@ export class EmployeesService {
     }
 
     async update(id: string, dto: UpdateEmployeeDto, institutionId: string, role?: string) {
-        const employee: any = await this.findOne(id, institutionId);
+        const employee = await this.findOne(id, institutionId);
 
-        const updateData: any = {};
+        const updateData: Prisma.UserUpdateInput = {};
 
         if (dto.email) {
             const existingUser = await this.employeesRepository.findUserByEmail(dto.email);
@@ -44,7 +46,7 @@ export class EmployeesService {
 
         if (dto.password) updateData.password = await bcrypt.hash(dto.password, 10);
 
-        // HESAP AKTİFLİĞİ (SADECE KURUM DEĞİŞTİREBİLİR)
+        // Account active status (institution-only)
         if (dto.isActive !== undefined) {
             if (role === 'EMPLOYEE') {
                 throw new BadRequestException('Kendi hesap durumunuzu değiştiremezsiniz.');
@@ -52,7 +54,7 @@ export class EmployeesService {
             updateData.isActive = dto.isActive;
         }
 
-        // MESAİ DURUMU VE 4 SAAT KİLİDİ (isOnShift)
+        // Shift status with 4-hour minimum lock (isOnShift)
         if (dto.isOnShift !== undefined) {
             if (dto.isOnShift === true && employee.isOnShift === false) {
                 updateData.isOnShift = true;
@@ -74,13 +76,13 @@ export class EmployeesService {
             }
         }
 
-        // DİĞER BİLGİLER
+        // Other profile fields
         if (dto.name !== undefined) updateData.name = dto.name;
         if (dto.phone !== undefined) updateData.phone = dto.phone;
         if (dto.identityNo !== undefined) updateData.identityNo = dto.identityNo;
         if (dto.title !== undefined) updateData.title = dto.title;
 
-        // 🚀 ÇÖZÜM: KONUM BİLGİLERİNİ ARTIK KABUL EDİYORUZ
+        // Location coordinates
         if (dto.lastLatitude !== undefined) updateData.lastLatitude = dto.lastLatitude;
         if (dto.lastLongitude !== undefined) updateData.lastLongitude = dto.lastLongitude;
         if (dto.lastLocationAt !== undefined) updateData.lastLocationAt = dto.lastLocationAt;
@@ -111,7 +113,7 @@ export class EmployeesService {
         return [];
     }
 
-    async createPatient(dto: any, institutionId: string) {
+    async createPatient(dto: CreatePatientDto, institutionId: string) {
         return {};
     }
 }

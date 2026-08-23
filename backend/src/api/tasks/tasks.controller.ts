@@ -5,6 +5,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { TaskStatus } from '@prisma/client';
+import { AuthenticatedRequest } from '../common/types/authenticated-request.interface';
 
 @Controller('tasks')
 @UseGuards(AuthGuard, RolesGuard) // Guard'lar genel olarak kalsın
@@ -14,16 +15,16 @@ export class TasksController {
   // SADECE KURUMLAR (INSTITUTION) ERİŞEBİLİR
   @Post()
   @Roles('INSTITUTION')
-  create(@Req() req: any, @Body() createTaskDto: CreateTaskDto) {
-    const institutionId = req.user.institutionId || req.user.id;
+  create(@Req() req: AuthenticatedRequest, @Body() createTaskDto: CreateTaskDto) {
+    const institutionId = req.user.institutionId || req.user.sub;
     return this.tasksService.create(institutionId, createTaskDto);
   }
 
   // SADECE KURUMLAR (INSTITUTION) ERİŞEBİLİR
   @Get()
   @Roles('INSTITUTION')
-  findAll(@Req() req: any) {
-    const institutionId = req.user.institutionId || req.user.id;
+  findAll(@Req() req: AuthenticatedRequest) {
+    const institutionId = req.user.institutionId || req.user.sub;
     return this.tasksService.findAll(institutionId);
   }
 
@@ -37,8 +38,7 @@ export class TasksController {
   // SADECE ÇALIŞANLAR (EMPLOYEE) ERİŞEBİLİR
   @Get('my-tasks')
   @Roles('EMPLOYEE')
-  async getMyTasks(@Req() req) {
-    // req.user.sub içerisinde JWT'den gelen çalışan ID'si var
+  async getMyTasks(@Req() req: AuthenticatedRequest) {
     return this.tasksService.getTasksByEmployeeId(req.user.sub);
   }
 

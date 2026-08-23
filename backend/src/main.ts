@@ -1,19 +1,22 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  // Frontend geçişi için CORS'u açık bırakıyoruz
+  // Enable CORS for frontend integration
   app.enableCors();
 
-  // Gelen istekleri DTO'daki kurallara göre denetleyen resmi NestJS boru hattı
+  // Global validation pipeline: enforces DTO rules on incoming requests
   app.useGlobalPipes(new ValidationPipe({
-    whitelist: true, // DTO dışında gönderilen gereksiz alanları istekten eler
-    transform: true, // Gelen verileri otomatik olarak DTO sınıflarına dönüştürür
+    whitelist: true, // Strip properties not defined in the DTO
+    transform: true, // Auto-transform payloads to DTO class instances
   }));
 
-  await app.listen(process.env.PORT ?? 3000);
-  console.log('MediSaha Backend Class-Validator Korumasıyla 3000 Portunda Hazır! 🚀');
+  const port = process.env.PORT ?? 3000;
+  await app.listen(port);
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`MediSaha backend is running on port ${port}`);
 }
 bootstrap();

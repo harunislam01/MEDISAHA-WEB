@@ -5,6 +5,7 @@ import { AuthGuard } from '../common/guards/auth.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Role } from '@prisma/client';
+import type { AuthenticatedRequest } from '../common/types/authenticated-request.interface';
 
 @Controller('auth')
 export class AuthController {
@@ -24,7 +25,7 @@ export class AuthController {
 
     @UseGuards(AuthGuard)
     @Get('profile')
-    getProfile(@Req() req: any) {
+    getProfile(@Req() req: AuthenticatedRequest) {
         return {
             message: 'Gizli verilere erişim sağlandı.',
             loggedInUser: req.user,

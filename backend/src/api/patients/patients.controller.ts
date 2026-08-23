@@ -5,6 +5,7 @@ import { UpdatePatientDto } from './dto/update-patient.dto';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { AuthenticatedRequest } from '../common/types/authenticated-request.interface';
 
 
 @Controller('patients')
@@ -14,28 +15,28 @@ export class PatientsController {
 
   @Post()
   @Roles('INSTITUTION')
-  create(@Body() createPatientDto: CreatePatientDto, @Req() req: any) {
+  create(@Body() createPatientDto: CreatePatientDto, @Req() req: AuthenticatedRequest) {
     const institutionId = req.user.institutionId;
     return this.patientsService.create(createPatientDto, institutionId);
   }
 
   @Get()
   @Roles('INSTITUTION')
-  findAll(@Req() req: any, @Query('search') search?: string) {
-    const institutionId = req.user.institutionId || req.user.id;
+  findAll(@Req() req: AuthenticatedRequest, @Query('search') search?: string) {
+    const institutionId = req.user.institutionId || req.user.sub;
     return this.patientsService.findAll(institutionId, search);
   }
 
   @Get(':id')
   @Roles('INSTITUTION')
-  findOne(@Param('id') id: string, @Req() req: any) {
-    const institutionId = req.user.institutionId || req.user.id;
+  findOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const institutionId = req.user.institutionId || req.user.sub;
     return this.patientsService.findOne(institutionId, id);
   }
 
   @Patch(':id')
   @Roles('INSTITUTION')
-  update(@Param('id') id: string, @Body() updatePatientDto: UpdatePatientDto, @Req() req: any) {
+  update(@Param('id') id: string, @Body() updatePatientDto: UpdatePatientDto, @Req() req: AuthenticatedRequest) {
     const institutionId = req.user.institutionId;
     return this.patientsService.update(id, updatePatientDto, institutionId);
   }

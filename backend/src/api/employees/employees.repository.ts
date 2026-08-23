@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/database/prisma.service';
+import { Prisma } from '@prisma/client';
 import { CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee.dto';
 
 @Injectable()
@@ -9,7 +10,7 @@ export class EmployeesRepository {
     async getDashboardStats(institutionId: string) {
         const [totalEmployees, onShiftEmployees, totalPatients, pendingTasks, completedTasks] = await Promise.all([
             this.prisma.user.count({ where: { institutionId, role: 'EMPLOYEE', isActive: true } }),
-            // Şu an Mesaide (Sahada) Olan Çalışanlar
+            // Employees currently on shift
             this.prisma.user.count({ where: { institutionId, role: 'EMPLOYEE', isActive: true, isOnShift: true } }),
             this.prisma.patient.count({ where: { institutionId, isActive: true } }),
             this.prisma.task.count({ where: { institutionId, status: 'PENDING' } }),
@@ -41,7 +42,6 @@ export class EmployeesRepository {
     async findAllByInstitution(institutionId: string) {
         return this.prisma.user.findMany({
             where: { institutionId, role: 'EMPLOYEE' },
-            // ÇÖZÜM BURADA: Ekranda görünmesi gereken tüm alanları select içine ekledik.
             select: {
                 id: true,
                 email: true,
@@ -50,8 +50,8 @@ export class EmployeesRepository {
                 identityNo: true,
                 title: true,
                 isActive: true,
-                isOnShift: true,         // EKLENDİ
-                shiftStartedAt: true,    // EKLENDİ
+                isOnShift: true,
+                shiftStartedAt: true,
                 createdAt: true,
                 lastLatitude: true,
                 lastLocationAt: true,
@@ -64,7 +64,6 @@ export class EmployeesRepository {
     async findOne(id: string, institutionId: string) {
         return this.prisma.user.findFirst({
             where: { id, institutionId, role: 'EMPLOYEE' },
-            // ÇÖZÜM BURADA: Tekil veri çekerken de tüm detayları getiriyoruz.
             select: {
                 id: true,
                 email: true,
@@ -73,8 +72,8 @@ export class EmployeesRepository {
                 identityNo: true,
                 title: true,
                 isActive: true,
-                isOnShift: true,         // EKLENDİ
-                shiftStartedAt: true,    // EKLENDİ
+                isOnShift: true,
+                shiftStartedAt: true,
                 createdAt: true
             },
         });
@@ -86,11 +85,10 @@ export class EmployeesRepository {
         });
     }
 
-    async updateEmployee(id: string, data: any) {
+    async updateEmployee(id: string, data: Prisma.UserUpdateInput) {
         return this.prisma.user.update({
             where: { id },
             data,
-            // ÇÖZÜM BURADA: Güncelleme işlemi bittikten sonra frontend'e geri dönen cevaba yeni alanları ekledik.
             select: {
                 id: true,
                 email: true,
@@ -139,7 +137,7 @@ export class EmployeesRepository {
     }
 
 
-    // Çalışanı veritabanından silme
+    // Delete employee from database
     async deleteEmployee(id: string) {
         return this.prisma.user.delete({
             where: { id },
