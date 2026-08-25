@@ -1,3 +1,8 @@
+/**
+ * @file institutions.schema.ts
+ * @description Zod validation schemas and TypeScript types for institution forms.
+ */
+
 import { z } from 'zod';
 
 export const createInstitutionSchema = z.object({
@@ -15,4 +20,6 @@ export const updateInstitutionSchema = createInstitutionSchema.partial().extend(
     isActive: z.boolean().optional(),
 });
 
-export type InstitutionFormData = z.infer<typeof createInstitutionSchema> & { isActive?: boolean };
+export type CreateInstitutionInput = z.infer<typeof createInstitutionSchema>;
+export type UpdateInstitutionInput = z.infer<typeof updateInstitutionSchema>;
+export type InstitutionFormData = CreateInstitutionInput & { isActive?: boolean };

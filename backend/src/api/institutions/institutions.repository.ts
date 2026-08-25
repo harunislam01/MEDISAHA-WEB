@@ -1,6 +1,11 @@
+/**
+ * @file institutions.repository.ts
+ * @description Data access layer for healthcare institution management and transactions.
+ */
+
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'src/database/prisma.service';
-import { CreateInstitutionDto, UpdateInstitutionDto } from './dto/institutions.dto';
+import { PrismaService } from '../../database/prisma.service';
+import type { CreateInstitutionDto, UpdateInstitutionDto } from './dto/institutions.dto';
 
 @Injectable()
 export class InstitutionsRepository {

@@ -1,3 +1,8 @@
+/**
+ * @file axios.ts
+ * @description Central Axios HTTP client with JWT request attachment and automatic 401 response handling.
+ */
+
 import axios from 'axios';
 import { store } from '../store';
 
@@ -13,7 +18,7 @@ axiosInstance.interceptors.request.use(
     (config) => {
         let token = store.getState()?.auth?.token;
 
-        if (!token) {
+        if (!token && typeof window !== 'undefined') {
             try {
                 token = localStorage.getItem('medisaha_token');
 
@@ -21,7 +26,7 @@ axiosInstance.interceptors.request.use(
                     token = token.slice(1, -1);
                 }
             } catch (error) {
-                console.error("LocalStorage token okuma hatası:", error);
+                console.error('LocalStorage token okuma hatası:', error);
             }
         }
 
@@ -33,7 +38,7 @@ axiosInstance.interceptors.request.use(
     },
     (error) => {
         return Promise.reject(error);
-    }
+    },
 );
 
 axiosInstance.interceptors.response.use(
@@ -43,10 +48,12 @@ axiosInstance.interceptors.response.use(
 
         if (error.response && error.response.status === 401 && !isAuthRequest) {
             store.dispatch({ type: 'auth/logout' });
-            window.location.href = '/login';
+            if (typeof window !== 'undefined') {
+                window.location.href = '/login';
+            }
         }
         return Promise.reject(error);
-    }
+    },
 );
 
 export default axiosInstance;

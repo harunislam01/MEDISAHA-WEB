@@ -1,9 +1,14 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from "@nestjs/common";
-import { InstitutionsService } from "./institutions.service";
-import { CreateInstitutionDto, UpdateInstitutionDto } from "./dto/institutions.dto";
-import { AuthGuard } from "../common/guards/auth.guard";
-import { RolesGuard } from "../common/guards/roles.guard";
-import { Roles } from "../common/decorators/roles.decorator";
+/**
+ * @file institutions.controller.ts
+ * @description Controller for admin operations on institutions and public institution queries.
+ */
+
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
+import { InstitutionsService } from './institutions.service';
+import { CreateInstitutionDto, UpdateInstitutionDto } from './dto/institutions.dto';
+import { AuthGuard } from '../common/guards/auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
 
 @Controller('institutions')
 export class InstitutionsController {

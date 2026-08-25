@@ -1,53 +1,52 @@
-import React, { useEffect } from 'react';
-// @ts-ignore
+/**
+ * @file InstitutionMap.tsx
+ * @description Interactive Leaflet map displaying real-time GPS locations of active field personnel.
+ */
+
+import React from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-// @ts-ignore
 import 'leaflet/dist/leaflet.css';
-// @ts-ignore
 import L from 'leaflet';
 import { Sidebar } from '../Sidebar';
-
 import { useGetEmployees } from '../../hooks/useEmployees';
+import { DEFAULT_MAP_CENTER } from '../../constants/app.constants';
 
-// React-Leaflet ikon hatası çözümü
-// @ts-ignore
+// Configure standard Leaflet marker icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
-// @ts-ignore
 L.Icon.Default.mergeOptions({
     iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
     iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
+interface MapEmployeeItem {
+    id: string;
+    name?: string;
+    title?: string;
+    phone?: string;
+    isOnShift?: boolean;
+    lastLatitude?: number;
+    lastLongitude?: number;
+    lastLocationAt?: string;
+}
+
 export const InstitutionMap: React.FC = () => {
     const { data: employees, isLoading } = useGetEmployees();
 
-    // ÇÖZÜM: Gelen veri doğrudan dizi mi yoksa obje içinde mi (employees.data) kontrol edip güvenle çıkartıyoruz
-    const employeeList = Array.isArray(employees)
-        ? employees
+    const employeeList: MapEmployeeItem[] = Array.isArray(employees)
+        ? (employees as MapEmployeeItem[])
         : ((employees as any)?.data || []);
 
     const activeEmployees = employeeList.filter(
-        (emp: any) => emp.isOnShift && emp.lastLatitude && emp.lastLongitude
+        (emp) => emp.isOnShift && emp.lastLatitude && emp.lastLongitude,
     );
-
-    // HATA AYIKLAMA (F12 Konsoluna yazdırır, sorunu anında buluruz)
-    useEffect(() => {
-        if (!isLoading) {
-            console.log("📡 BACKEND'DEN GELEN TÜM VERİ:", employees);
-            console.log("🕵️ ÇIKARILAN ÇALIŞAN LİSTESİ:", employeeList);
-            console.log("✅ HARİTAYA BASILACAK AKTİF ÇALIŞANLAR:", activeEmployees);
-        }
-    }, [employees, isLoading]);
-
-    const defaultCenter: [number, number] = [39.92077, 32.85411];
 
     const mapCenter: [number, number] = activeEmployees.length > 0
         ? [activeEmployees[0].lastLatitude as number, activeEmployees[0].lastLongitude as number]
-        : defaultCenter;
+        : DEFAULT_MAP_CENTER;
 
     return (
-        <div className="flex min-h-screen bg-gray-50">
+        <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar />
             <main className="flex-1 p-8 flex flex-col h-screen overflow-hidden">
                 <div className="mb-6">
@@ -73,7 +72,7 @@ export const InstitutionMap: React.FC = () => {
                                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                             />
 
-                            {activeEmployees.map((emp: any) => (
+                            {activeEmployees.map((emp) => (
                                 <Marker
                                     key={emp.id}
                                     position={[emp.lastLatitude as number, emp.lastLongitude as number]}

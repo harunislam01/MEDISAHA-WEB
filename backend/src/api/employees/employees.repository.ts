@@ -1,7 +1,12 @@
+/**
+ * @file employees.repository.ts
+ * @description Data access layer for employee accounts, dashboard metrics, and assignments.
+ */
+
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'src/database/prisma.service';
-import { Prisma } from '@prisma/client';
-import { CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee.dto';
+import { PrismaService } from '../../database/prisma.service';
+import type { Prisma } from '@prisma/client';
+import type { CreateEmployeeDto } from './dto/employee.dto';
 
 @Injectable()
 export class EmployeesRepository {
@@ -10,11 +15,10 @@ export class EmployeesRepository {
     async getDashboardStats(institutionId: string) {
         const [totalEmployees, onShiftEmployees, totalPatients, pendingTasks, completedTasks] = await Promise.all([
             this.prisma.user.count({ where: { institutionId, role: 'EMPLOYEE', isActive: true } }),
-            // Employees currently on shift
             this.prisma.user.count({ where: { institutionId, role: 'EMPLOYEE', isActive: true, isOnShift: true } }),
             this.prisma.patient.count({ where: { institutionId, isActive: true } }),
             this.prisma.task.count({ where: { institutionId, status: 'PENDING' } }),
-            this.prisma.task.count({ where: { institutionId, status: 'COMPLETED' } })
+            this.prisma.task.count({ where: { institutionId, status: 'COMPLETED' } }),
         ]);
 
         return { totalEmployees, onShiftEmployees, totalPatients, pendingTasks, completedTasks };
@@ -30,12 +34,12 @@ export class EmployeesRepository {
                 email: dto.email,
                 password: hashedPassword,
                 role: 'EMPLOYEE',
-                institutionId: institutionId,
+                institutionId,
                 name: dto.name,
                 phone: dto.phone,
                 identityNo: dto.identityNo,
-                title: dto.title
-            }
+                title: dto.title,
+            },
         });
     }
 
@@ -55,7 +59,7 @@ export class EmployeesRepository {
                 createdAt: true,
                 lastLatitude: true,
                 lastLocationAt: true,
-                lastLongitude: true
+                lastLongitude: true,
             },
             orderBy: { createdAt: 'desc' },
         });
@@ -74,7 +78,7 @@ export class EmployeesRepository {
                 isActive: true,
                 isOnShift: true,
                 shiftStartedAt: true,
-                createdAt: true
+                createdAt: true,
             },
         });
     }
@@ -102,7 +106,7 @@ export class EmployeesRepository {
                 lastLatitude: true,
                 lastLongitude: true,
                 lastLocationAt: true,
-                updatedAt: true
+                updatedAt: true,
             },
         });
     }
@@ -123,25 +127,22 @@ export class EmployeesRepository {
     }
 
     async findPatient(id: string, institutionId: string) {
-        return this.prisma.user.findFirst({
-            where: { id, institutionId, role: 'PATIENT' },
+        return this.prisma.patient.findFirst({
+            where: { id, institutionId },
         });
     }
 
     async updatePatientStatus(id: string, isActive: boolean) {
-        return this.prisma.user.update({
+        return this.prisma.patient.update({
             where: { id },
             data: { isActive },
-            select: { id: true, email: true, isActive: true, updatedAt: true }
+            select: { id: true, name: true, isActive: true, updatedAt: true },
         });
     }
 
-
-    // Delete employee from database
     async deleteEmployee(id: string) {
         return this.prisma.user.delete({
             where: { id },
         });
     }
-
 }

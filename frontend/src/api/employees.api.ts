@@ -1,12 +1,24 @@
+/**
+ * @file employees.api.ts
+ * @description API service calls for employee management, location tracking, and metrics.
+ */
+
 import axiosInstance from './axios';
 import { z } from 'zod';
 import type { CreateEmployeeInput, UpdateEmployeeInput } from '../features/institutions/schemas/employee.schema';
 
 export const employeeSchema = z.object({
     id: z.string(),
-    firstName: z.string(),
-    lastName: z.string(),
+    name: z.string().optional(),
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
     role: z.string(),
+    email: z.string().optional(),
+    phone: z.string().optional(),
+    identityNo: z.string().optional(),
+    title: z.string().optional(),
+    isActive: z.boolean().optional(),
+    isOnShift: z.boolean().optional(),
     lastLatitude: z.number().optional(),
     lastLongitude: z.number().optional(),
     lastLocationAt: z.string().optional(),
@@ -41,5 +53,5 @@ export const fetchEmployeeById = async (id: string): Promise<Employee> => {
 
 export const getEmployeeTasks = async (employeeId: string) => {
     const response = await axiosInstance.get(`/tasks/employee/${employeeId}`);
-    return Array.isArray(response.data) ? response.data : (response.data.data || []);
+    return Array.isArray(response.data) ? response.data : (response.data?.data || []);
 };

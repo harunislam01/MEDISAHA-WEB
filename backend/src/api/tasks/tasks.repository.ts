@@ -1,6 +1,11 @@
+/**
+ * @file tasks.repository.ts
+ * @description Data access layer for patient visit tasks, employee assignment, and status updates.
+ */
+
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'src/database/prisma.service';
-import { CreateTaskDto } from './dto/create-task.dto';
+import { PrismaService } from '../../database/prisma.service';
+import type { CreateTaskDto } from './dto/create-task.dto';
 import { TaskStatus } from '@prisma/client';
 
 @Injectable()
@@ -14,7 +19,7 @@ export class TasksRepository {
                 time: createTaskDto.time,
                 description: createTaskDto.description,
                 patientId: createTaskDto.patientId,
-                institutionId: institutionId,
+                institutionId,
                 status: TaskStatus.PENDING,
             },
         });
@@ -25,7 +30,6 @@ export class TasksRepository {
             where: { institutionId },
             include: {
                 patient: { select: { name: true, identityNo: true } },
-                // email: true eklendi!
                 employee: { select: { name: true, email: true } },
             },
             orderBy: [{ date: 'asc' }, { time: 'asc' }],
@@ -36,36 +40,36 @@ export class TasksRepository {
         return this.prisma.task.update({
             where: { id: taskId },
             data: {
-                employeeId: employeeId,
-                status: 'PENDING',
+                employeeId,
+                status: TaskStatus.PENDING,
             },
         });
     }
 
-
-
-    // Çalışana ait görevleri getirme
     async findTasksByEmployeeId(employeeId: string) {
         return this.prisma.task.findMany({
             where: { employeeId },
-            include: { patient: true }, // Hasta detayını da çekiyoruz
-            orderBy: { date: 'asc' }
+            include: { patient: true },
+            orderBy: { date: 'asc' },
         });
     }
 
-    // Görev durumu güncelleme
     async updateTaskStatus(id: string, status: TaskStatus) {
+        const updateData: { status: TaskStatus; completedAt?: Date } = { status };
+        if (status === TaskStatus.COMPLETED) {
+            updateData.completedAt = new Date();
+        }
+
         return this.prisma.task.update({
             where: { id },
-            data: { status }
+            data: updateData,
         });
     }
 
     async findByEmployeeId(employeeId: string) {
         return this.prisma.task.findMany({
             where: { employeeId },
-            orderBy: { createdAt: 'desc' }
+            orderBy: { createdAt: 'desc' },
         });
     }
-
 }

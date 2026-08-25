@@ -1,3 +1,8 @@
+/**
+ * @file auth.controller.ts
+ * @description HTTP routes for user authentication, token generation, and profile verification.
+ */
+
 import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Req, Get } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/auth.dto';
@@ -9,13 +14,7 @@ import type { AuthenticatedRequest } from '../common/types/authenticated-request
 
 @Controller('auth')
 export class AuthController {
-    constructor(private authService: AuthService) { }
-
-    // @Post('register')
-    // @HttpCode(HttpStatus.CREATED)
-    // async register(@Body() dto: RegisterDto) {
-    //     return this.authService.register(dto);
-    // }
+    constructor(private readonly authService: AuthService) { }
 
     @Post('login')
     @HttpCode(HttpStatus.OK)

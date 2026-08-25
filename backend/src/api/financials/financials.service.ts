@@ -1,6 +1,11 @@
+/**
+ * @file financials.service.ts
+ * @description Business logic for recording transactions and retrieving financial summaries.
+ */
+
 import { Injectable } from '@nestjs/common';
 import { FinancialsRepository } from './financials.repository';
-import { CreateTransactionDto } from './dto/create-transaction.dto';
+import type { CreateTransactionDto } from './dto/create-transaction.dto';
 
 @Injectable()
 export class FinancialsService {

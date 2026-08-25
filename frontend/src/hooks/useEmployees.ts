@@ -1,14 +1,18 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+/**
+ * @file useEmployees.ts
+ * @description React Query hooks for fetching employee lists, single profiles, dashboard metrics, and updating employee data.
+ */
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     fetchEmployees,
     fetchDashboardStats,
     createEmployee,
     updateEmployee,
-    fetchEmployeeById // ADIM 2'DE YAZDIĞIMIZ FONKSİYONU BURAYA IMPORT EDİYORUZ
-} from "../api/employees.api";
-import type { CreateEmployeeInput, UpdateEmployeeInput } from "../features/institutions/schemas/employee.schema";
+    fetchEmployeeById,
+} from '../api/employees.api';
+import type { CreateEmployeeInput, UpdateEmployeeInput } from '../features/institutions/schemas/employee.schema';
 
-// 1. Dashboard İstatistiklerini Getir
 export const useGetDashboardStats = () => {
     return useQuery({
         queryKey: ['dashboardStats'],
@@ -16,7 +20,6 @@ export const useGetDashboardStats = () => {
     });
 };
 
-// 2. Kurumun Kendi Çalışanlarını Listele
 export const useGetEmployees = () => {
     return useQuery({
         queryKey: ['employees'],
@@ -24,17 +27,15 @@ export const useGetEmployees = () => {
     });
 };
 
-// 3. Tekil Çalışan Bilgisi Getir (YENİ EKLENDİ - CANLI VERİ İÇİN)
 export const useGetEmployee = (id: string | undefined | null) => {
     return useQuery({
         queryKey: ['employee', id],
         queryFn: () => fetchEmployeeById(id!),
-        enabled: !!id, // Sadece ID varsa isteği atar
-        refetchInterval: 15000, // Opsiyonel: Her 15 saniyede bir arka planda sessizce günceller
+        enabled: !!id,
+        refetchInterval: 15000,
     });
 };
 
-// 4. Yeni Çalışan Ekle
 export const useCreateEmployee = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -46,7 +47,6 @@ export const useCreateEmployee = () => {
     });
 };
 
-// 5. Çalışan Bilgilerini Güncelle
 export const useUpdateEmployee = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -54,7 +54,6 @@ export const useUpdateEmployee = () => {
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: ['employees'] });
             queryClient.invalidateQueries({ queryKey: ['dashboardStats'] });
-            // Çalışan kendi durumunu güncellediğinde tekil sorguyu da yenile
             queryClient.invalidateQueries({ queryKey: ['employee', variables.id] });
         },
     });

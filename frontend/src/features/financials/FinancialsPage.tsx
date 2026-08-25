@@ -1,3 +1,8 @@
+/**
+ * @file FinancialsPage.tsx
+ * @description Institution view for financial transaction logs and income/expense ledger balance summaries.
+ */
+
 import React, { useState } from 'react';
 import { Sidebar } from '../Sidebar';
 import { useGetFinancialSummary, useGetTransactions } from '../../hooks/useFinancials';
@@ -31,18 +36,18 @@ export const FinancialsPage: React.FC = () => {
                 <span className={`px-2.5 py-1 rounded-md text-xs font-semibold ${row.type === 'INCOME' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                     {row.type === 'INCOME' ? 'Gelir' : 'Gider'}
                 </span>
-            )
+            ),
         },
         { header: 'Açıklama', cell: (row) => <span className="max-w-xs truncate text-gray-500" title={row.description}>{row.description || '-'}</span> },
         {
             header: 'Tutar',
             className: 'text-right font-bold',
-            cell: (row) => <span className={row.type === 'INCOME' ? 'text-green-600' : 'text-red-600'}>{row.type === 'INCOME' ? '+' : '-'}{formatCurrency(row.amount)}</span>
+            cell: (row) => <span className={row.type === 'INCOME' ? 'text-green-600' : 'text-red-600'}>{row.type === 'INCOME' ? '+' : '-'}{formatCurrency(row.amount)}</span>,
         },
     ];
 
     return (
-        <div className="flex min-h-screen bg-gray-50">
+        <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar />
             <main className="flex-1 p-8 space-y-6">
                 <div className="flex items-center justify-between">
@@ -50,7 +55,10 @@ export const FinancialsPage: React.FC = () => {
                         <h2 className="text-2xl font-bold text-gray-900">Finans Yönetimi</h2>
                         <p className="text-sm text-gray-500">Kurumunuzun gelir ve gider takibini yapın.</p>
                     </div>
-                    <button onClick={() => setIsModalOpen(true)} className="px-4 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 shadow-md cursor-pointer transition-colors">
+                    <button
+                        onClick={() => setIsModalOpen(true)}
+                        className="px-4 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 shadow-md cursor-pointer transition-colors"
+                    >
                         + Yeni İşlem Ekle
                     </button>
                 </div>

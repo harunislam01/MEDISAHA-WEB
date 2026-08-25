@@ -1,3 +1,8 @@
+/**
+ * @file financials.api.ts
+ * @description API service calls for financial transactions and summary metrics.
+ */
+
 import axiosInstance from './axios';
 import { z } from 'zod';
 

@@ -1,3 +1,8 @@
+/**
+ * @file prisma.service.ts
+ * @description Prisma ORM database connection lifecycle manager service.
+ */
+
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 

@@ -1,7 +1,12 @@
+/**
+ * @file patients.service.ts
+ * @description Business logic for patient registration, unique identity verification, updates, and deletion.
+ */
+
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { PatientsRepository } from './patients.repository';
-import { CreatePatientDto } from './dto/create-patient.dto';
-import { UpdatePatientDto } from './dto/update-patient.dto';
+import type { CreatePatientDto } from './dto/create-patient.dto';
+import type { UpdatePatientDto } from './dto/update-patient.dto';
 
 @Injectable()
 export class PatientsService {
@@ -28,10 +33,7 @@ export class PatientsService {
   }
 
   async update(id: string, updatePatientDto: UpdatePatientDto, institutionId: string) {
-    const existingPatient = await this.patientsRepository.findOne(institutionId, id);
-    if (!existingPatient) {
-      throw new NotFoundException('Güncellenecek hasta bulunamadı veya bu hastaya müdahale yetkiniz yok.');
-    }
+    const existingPatient = await this.findOne(institutionId, id);
 
     if (updatePatientDto.identityNo && updatePatientDto.identityNo !== existingPatient.identityNo) {
       const tcCheck = await this.patientsRepository.findByIdentityNo(updatePatientDto.identityNo);
@@ -42,10 +44,7 @@ export class PatientsService {
     return this.patientsRepository.update(id, updatePatientDto);
   }
 
-
-  // EKLENEN SİLME METODU
   async delete(id: string) {
     return this.patientsRepository.delete(id);
   }
-
 }

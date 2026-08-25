@@ -1,89 +1,70 @@
+/**
+ * @file EmployeeProfile.tsx
+ * @description View and form for employees to manage their personal contact details and password.
+ */
+
 import React, { useEffect } from 'react';
 import { Sidebar } from '../Sidebar';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { FormInput } from '../../components/FormInput';
+import { useGetEmployee, useUpdateEmployee } from '../../hooks/useEmployees';
+import type { UpdateEmployeeInput } from '../institutions/schemas/employee.schema';
 import toast from 'react-hot-toast';
 
 export const EmployeeProfile: React.FC = () => {
     const queryClient = useQueryClient();
 
-    const storedUser = localStorage.getItem('medisaha_user');
+    const storedUser = typeof window !== 'undefined' ? localStorage.getItem('medisaha_user') : null;
     const parsedUser = storedUser ? JSON.parse(storedUser) : null;
     const userId = parsedUser?.id;
 
-    const { register, handleSubmit, reset, formState: { errors } } = useForm({
+    const { register, handleSubmit, reset, formState: { errors } } = useForm<UpdateEmployeeInput>({
         defaultValues: {
             name: '',
             email: '',
             phone: '',
             identityNo: '',
             title: '',
-            password: ''
-        }
+            password: '',
+        },
     });
 
-    const { data: profileData, isLoading: isFetching } = useQuery({
-        queryKey: ['employeeProfile', userId],
-        queryFn: async () => {
-            const token = localStorage.getItem('medisaha_token');
-            const response = await fetch(`http://localhost:3000/employees/${userId}`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (!response.ok) throw new Error('Profil yüklenemedi');
-            return response.json();
-        },
-        enabled: !!userId,
-    });
+    const { data: profileData, isLoading: isFetching } = useGetEmployee(userId);
+    const { mutateAsync: updateEmployeeMutation, isPending: isUpdating } = useUpdateEmployee();
 
     useEffect(() => {
         if (profileData) {
             reset({
-                name: profileData.name || '',
-                email: profileData.email || '',
-                phone: profileData.phone || '',
-                identityNo: profileData.identityNo || '',
-                title: profileData.title || '',
-                password: ''
+                name: (profileData as any).name || '',
+                email: (profileData as any).email || '',
+                phone: (profileData as any).phone || '',
+                identityNo: (profileData as any).identityNo || '',
+                title: (profileData as any).title || '',
+                password: '',
             });
         }
     }, [profileData, reset]);
 
-    const updateMutation = useMutation({
-        mutationFn: async (updateData: any) => {
-            const token = localStorage.getItem('medisaha_token');
-            const response = await fetch(`http://localhost:3000/employees/${userId}`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(updateData)
-            });
-            if (!response.ok) throw new Error('Güncelleme başarısız oldu.');
-            return response.json();
-        },
-        onSuccess: (updated) => {
-            const newUserData = { ...parsedUser, ...updated };
-            localStorage.setItem('medisaha_user', JSON.stringify(newUserData));
+    const onSubmit = async (formData: UpdateEmployeeInput) => {
+        if (!userId) return;
 
-            reset(formValues => ({ ...formValues, password: '' }));
-
-            queryClient.invalidateQueries({ queryKey: ['employeeProfile', userId] });
-            toast.success('Profiliniz başarıyla güncellendi!');
-        },
-        onError: (err) => {
-            console.error(err);
-            toast.error('Güncelleme sırasında bir hata oluştu.');
-        }
-    });
-
-    const onSubmit = (formData: any) => {
-        const payload = { ...formData };
+        const payload: UpdateEmployeeInput = { ...formData };
         if (!payload.password) {
             delete payload.password;
         }
-        updateMutation.mutate(payload);
+
+        try {
+            const updated = await updateEmployeeMutation({ id: userId, data: payload });
+            const newUserData = { ...parsedUser, ...(updated as Record<string, unknown>) };
+            localStorage.setItem('medisaha_user', JSON.stringify(newUserData));
+
+            reset({ ...formData, password: '' });
+            queryClient.invalidateQueries({ queryKey: ['employee', userId] });
+            toast.success('Profiliniz başarıyla güncellendi!');
+        } catch (error: any) {
+            toast.error(error.response?.data?.message || 'Güncelleme sırasında bir hata oluştu.');
+        }
     };
 
     if (isFetching) {
@@ -103,12 +84,10 @@ export const EmployeeProfile: React.FC = () => {
             <main className="flex-1 p-8 max-w-4xl">
                 <div className="mb-8">
                     <h2 className="text-2xl font-bold text-gray-900">Profil Bilgilerim</h2>
-                    <p className="text-sm text-gray-500 mt-1">Kişisel bilgilerinizi buradan düzenleyebilir ve veritabanında güncelleyebilirsiniz.</p>
+                    <p className="text-sm text-gray-500 mt-1">Kişisel bilgilerinizi buradan düzenleyebilir ve güncelleyebilirsiniz.</p>
                 </div>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-6">
-
-
                     <FormInput
                         label="E-Posta (Sistem Kimliği)"
                         type="email"
@@ -120,13 +99,13 @@ export const EmployeeProfile: React.FC = () => {
                         <FormInput
                             label="Ad Soyad"
                             type="text"
-                            register={register('name', { required: "Ad Soyad zorunludur" })}
+                            register={register('name', { required: 'Ad Soyad zorunludur' })}
                             error={errors.name?.message as string}
                         />
                         <FormInput
                             label="Telefon Numarası"
                             type="text"
-                            register={register('phone', { required: "Telefon zorunludur" })}
+                            register={register('phone', { required: 'Telefon zorunludur' })}
                             error={errors.phone?.message as string}
                         />
                     </div>
@@ -135,13 +114,13 @@ export const EmployeeProfile: React.FC = () => {
                         <FormInput
                             label="T.C. Kimlik Numarası"
                             type="text"
-                            register={register('identityNo', { required: "T.C. Kimlik zorunludur" })}
+                            register={register('identityNo', { required: 'T.C. Kimlik zorunludur' })}
                             error={errors.identityNo?.message as string}
                         />
                         <FormInput
                             label="Unvan"
                             type="text"
-                            register={register('title', { required: "Unvan zorunludur" })}
+                            register={register('title', { required: 'Unvan zorunludur' })}
                             error={errors.title?.message as string}
                         />
                     </div>
@@ -155,10 +134,10 @@ export const EmployeeProfile: React.FC = () => {
 
                     <button
                         type="submit"
-                        disabled={updateMutation.isPending}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-md transition-all text-sm disabled:opacity-50"
+                        disabled={isUpdating}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-md transition-all text-sm disabled:opacity-50 cursor-pointer"
                     >
-                        {updateMutation.isPending ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
+                        {isUpdating ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
                     </button>
                 </form>
             </main>

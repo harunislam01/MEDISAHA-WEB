@@ -1,3 +1,8 @@
+/**
+ * @file app.controller.ts
+ * @description Base application controller with root health/greeting endpoint.
+ */
+
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
 

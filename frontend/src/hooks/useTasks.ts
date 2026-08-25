@@ -1,5 +1,17 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchTasks, createTask, assignTask, fetchMyTasks, updateTaskStatusApi } from "../api/tasks.api.ts";
+/**
+ * @file useTasks.ts
+ * @description React Query hooks for fetching task lists, creating tasks, assigning staff, and updating statuses.
+ */
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+    fetchTasks,
+    createTask,
+    assignTask,
+    fetchMyTasks,
+    updateTaskStatusApi,
+    type CreateTaskPayload,
+} from '../api/tasks.api';
 
 export const useGetTasks = () => {
     return useQuery({
@@ -11,7 +23,7 @@ export const useGetTasks = () => {
 export const useCreateTask = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: createTask,
+        mutationFn: (data: CreateTaskPayload) => createTask(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['tasks'] });
         },
@@ -21,7 +33,7 @@ export const useCreateTask = () => {
 export const useAssignTask = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ taskId, employeeId }: { taskId: string, employeeId: string }) =>
+        mutationFn: ({ taskId, employeeId }: { taskId: string; employeeId: string }) =>
             assignTask(taskId, employeeId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -29,8 +41,6 @@ export const useAssignTask = () => {
     });
 };
 
-
-// YENİ HOOK: Kendi görevlerimi çek
 export const useGetMyTasks = () => {
     return useQuery({
         queryKey: ['myTasks'],
@@ -38,14 +48,12 @@ export const useGetMyTasks = () => {
     });
 };
 
-// YENİ HOOK: Durum güncelle
 export const useUpdateTaskStatus = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ taskId, status }: { taskId: string, status: string }) =>
+        mutationFn: ({ taskId, status }: { taskId: string; status: string }) =>
             updateTaskStatusApi(taskId, status),
         onSuccess: () => {
-            // Güncelleme başarılı olursa listeyi otomatik yenile
             queryClient.invalidateQueries({ queryKey: ['myTasks'] });
         },
     });

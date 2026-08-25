@@ -1,8 +1,23 @@
+/**
+ * @file EmployeeFinance.tsx
+ * @description View showing completed task earnings and calculated payroll metrics for the logged-in employee.
+ */
+
 import React from 'react';
 import { Sidebar } from '../Sidebar';
 import { useQuery } from '@tanstack/react-query';
 import { getEmployeeTasks } from '../../api/employees.api';
 import { DataTable, type Column } from '../../components/DataTable';
+import { UNIT_TASK_EARNING_PRICE } from '../../constants/app.constants';
+
+interface FinanceTaskItem {
+    id: string;
+    title?: string;
+    description?: string;
+    status: string;
+    updatedAt?: string;
+    createdAt?: string;
+}
 
 export const EmployeeFinance: React.FC = () => {
     const storedUser = typeof window !== 'undefined' ? localStorage.getItem('medisaha_user') : null;
@@ -11,36 +26,35 @@ export const EmployeeFinance: React.FC = () => {
     const {
         data: tasks = [],
         isLoading,
-        error
+        error,
     } = useQuery({
         queryKey: ['employeeFinanceTasks', user?.id],
         queryFn: () => {
-            if (!user?.id) throw new Error("Oturum bilgisi bulunamadı.");
+            if (!user?.id) throw new Error('Oturum bilgisi bulunamadı.');
             return getEmployeeTasks(user.id);
         },
         enabled: !!user?.id,
     });
 
-    const completedTasks = (tasks || []).filter((t: any) => {
+    const completedTasks = (tasks as FinanceTaskItem[]).filter((t) => {
         const status = (t.status || '').toUpperCase();
         return status === 'COMPLETED' || status === 'TAMAMLANDI';
     });
 
-    const UNIT_PRICE = 250;
-    const totalEarnings = completedTasks.length * UNIT_PRICE;
+    const totalEarnings = completedTasks.length * UNIT_TASK_EARNING_PRICE;
 
-    const tableColumns: Column<any>[] = [
+    const tableColumns: Column<FinanceTaskItem>[] = [
         {
             header: 'Görev Detayı',
             cell: (task) => <span className="font-medium text-gray-800">{task.description || task.title || 'Saha Operasyonu'}</span>,
         },
         {
             header: 'Tamamlanma Tarihi',
-            cell: (task) => <span className="text-gray-500">{new Date(task.updatedAt || task.createdAt).toLocaleDateString('tr-TR')}</span>,
+            cell: (task) => <span className="text-gray-500">{new Date(task.updatedAt || task.createdAt || '').toLocaleDateString('tr-TR')}</span>,
         },
         {
             header: 'Birim Tutar',
-            cell: () => <span className="text-emerald-600 font-bold">{UNIT_PRICE} TL</span>,
+            cell: () => <span className="text-emerald-600 font-bold">{UNIT_TASK_EARNING_PRICE} TL</span>,
         },
         {
             header: 'Durum',
@@ -49,8 +63,8 @@ export const EmployeeFinance: React.FC = () => {
                     Onaylandı
                 </span>
             ),
-            className: 'text-right'
-        }
+            className: 'text-right',
+        },
     ];
 
     return (

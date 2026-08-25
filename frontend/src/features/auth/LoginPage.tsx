@@ -1,17 +1,21 @@
-import React from "react";
-import { useForm } from "react-hook-form";
+/**
+ * @file LoginPage.tsx
+ * @description Authentication page providing login form and role-based redirect logic.
+ */
+
+import React from 'react';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
-import { loginSchema } from "./schemas/auth.schema";
-import type { LoginFormData } from "./schemas/auth.schema";
-import { useLoginMutation } from "../../hooks/useAuthMutations";
-import { FormInput } from "../../components/FormInput"; // YENİ: FormInput eklendi
+import { loginSchema, type LoginFormData } from './schemas/auth.schema';
+import { useLoginMutation } from '../../hooks/useAuthMutations';
+import { FormInput } from '../../components/FormInput';
 
 const LoginPage: React.FC = () => {
     const navigate = useNavigate();
     const { mutate: login, isPending } = useLoginMutation();
     const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
-        resolver: zodResolver(loginSchema)
+        resolver: zodResolver(loginSchema),
     });
 
     const onSubmit = (data: LoginFormData) => {
@@ -27,12 +31,12 @@ const LoginPage: React.FC = () => {
                 } else {
                     navigate('/');
                 }
-            }
+            },
         });
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 font-sans">
             <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
                 <div className="text-center mb-6">
                     <h2 className="text-3xl font-extrabold text-slate-900">MediSaha</h2>
@@ -40,8 +44,6 @@ const LoginPage: React.FC = () => {
                 </div>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-
-                    {/* YENİ: Merkezi FormInput Kullanımı */}
                     <FormInput
                         label="E-posta"
                         type="email"

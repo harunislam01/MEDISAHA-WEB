@@ -1,3 +1,8 @@
+/**
+ * @file institutions.dto.ts
+ * @description Data Transfer Objects for creating and updating healthcare institutions and their admin credentials.
+ */
+
 import { IsString, IsNotEmpty, IsEmail, IsPhoneNumber, IsBoolean, IsOptional, MinLength } from 'class-validator';
 
 export class CreateInstitutionDto {
@@ -6,7 +11,7 @@ export class CreateInstitutionDto {
     name!: string;
 
     @IsString()
-    @IsNotEmpty({ message: 'Kurum yetkilisi (müdür) adı boş bırakılamaz.' })
+    @IsNotEmpty({ message: 'Kurum yetkilisi adı boş bırakılamaz.' })
     managerName!: string;
 
     @IsPhoneNumber('TR', { message: 'Geçerli bir Türkiye telefon numarası giriniz.' })
@@ -24,7 +29,6 @@ export class CreateInstitutionDto {
     @IsNotEmpty({ message: 'İlçe alanı boş bırakılamaz.' })
     district!: string;
 
-    // Kurum yetkilisinin sisteme INSTITUTION rolüyle giriş yapacağı hesap bilgileri
     @IsEmail({}, { message: 'Geçerli bir e-posta adresi giriniz.' })
     email!: string;
 
@@ -34,11 +38,31 @@ export class CreateInstitutionDto {
 }
 
 export class UpdateInstitutionDto {
-    @IsString() @IsOptional() name?: string;
-    @IsString() @IsOptional() managerName?: string;
-    @IsPhoneNumber('TR', { message: 'Geçerli bir telefon numarası giriniz.' }) @IsOptional() phone?: string;
-    @IsString() @IsOptional() address?: string;
-    @IsString() @IsOptional() city?: string;
-    @IsString() @IsOptional() district?: string;
-    @IsBoolean() @IsOptional() isActive?: boolean;
+    @IsString()
+    @IsOptional()
+    name?: string;
+
+    @IsString()
+    @IsOptional()
+    managerName?: string;
+
+    @IsPhoneNumber('TR', { message: 'Geçerli bir telefon numarası giriniz.' })
+    @IsOptional()
+    phone?: string;
+
+    @IsString()
+    @IsOptional()
+    address?: string;
+
+    @IsString()
+    @IsOptional()
+    city?: string;
+
+    @IsString()
+    @IsOptional()
+    district?: string;
+
+    @IsBoolean()
+    @IsOptional()
+    isActive?: boolean;
 }

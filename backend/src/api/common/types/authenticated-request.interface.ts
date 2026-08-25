@@ -1,5 +1,10 @@
-import { Request } from 'express';
-import { Role } from '@prisma/client';
+/**
+ * @file authenticated-request.interface.ts
+ * @description Type definitions for JWT payload and authenticated HTTP requests.
+ */
+
+import type { Request } from 'express';
+import type { Role } from '@prisma/client';
 
 /** JWT payload shape — mirrors what AuthService signs into the token */
 export interface JwtPayload {

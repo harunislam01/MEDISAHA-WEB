@@ -1,10 +1,15 @@
+/**
+ * @file auth.guard.ts
+ * @description NestJS guard for validating JWT authentication tokens on protected routes.
+ */
+
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { AuthenticatedRequest, JwtPayload } from '../types/authenticated-request.interface';
+import type { AuthenticatedRequest, JwtPayload } from '../types/authenticated-request.interface';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-    constructor(private jwtService: JwtService) { }
+    constructor(private readonly jwtService: JwtService) { }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const request = context.switchToHttp().getRequest<AuthenticatedRequest>();

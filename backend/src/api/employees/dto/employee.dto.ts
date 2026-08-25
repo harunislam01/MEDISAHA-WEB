@@ -1,4 +1,9 @@
-import { IsString, IsEmail, MinLength, IsBoolean, IsOptional, Length, IsNumber, IsDateString } from "class-validator";
+/**
+ * @file employee.dto.ts
+ * @description Data Transfer Objects (DTOs) for creating and updating employee profiles.
+ */
+
+import { IsString, IsEmail, MinLength, IsBoolean, IsOptional, Length, IsNumber, IsDateString } from 'class-validator';
 
 export class CreateEmployeeDto {
     @IsEmail({}, { message: 'Geçerli bir e-posta adresi giriniz.' })
@@ -52,11 +57,11 @@ export class UpdateEmployeeDto {
 
     @IsBoolean()
     @IsOptional()
-    isActive?: boolean; // HESAP DURUMU
+    isActive?: boolean;
 
     @IsBoolean()
     @IsOptional()
-    isOnShift?: boolean; // MESAİ DURUMU (YENİ)
+    isOnShift?: boolean;
 
     @IsNumber()
     @IsOptional()

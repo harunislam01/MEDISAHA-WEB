@@ -1,3 +1,8 @@
+/**
+ * @file app.module.ts
+ * @description Root application module importing all feature modules and global providers.
+ */
+
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -8,7 +13,6 @@ import { PrismaModule } from './database/prisma.module';
 import { InstitutionsModule } from './api/institutions/institutions.module';
 import { EmployeesModule } from './api/employees/employees.module';
 import { PatientsModule } from './api/patients/patients.module';
-
 
 @Module({
   imports: [
@@ -23,5 +27,4 @@ import { PatientsModule } from './api/patients/patients.module';
   controllers: [AppController],
   providers: [AppService],
 })
-
 export class AppModule { }

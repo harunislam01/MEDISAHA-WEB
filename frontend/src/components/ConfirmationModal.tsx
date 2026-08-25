@@ -1,3 +1,8 @@
+/**
+ * @file ConfirmationModal.tsx
+ * @description Accessible confirmation popup modal for destructive or critical actions.
+ */
+
 import React from 'react';
 
 type ConfirmationModalProps = {
@@ -30,19 +35,16 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         : 'bg-sky-600 hover:bg-sky-700 text-white';
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm font-sans">
             <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
-                {/* Başlık */}
                 <div className="mb-4">
                     <h3 className="text-xl font-bold text-gray-900">{title}</h3>
                 </div>
 
-                {/* Mesaj */}
                 <div className="mb-6">
                     <p className="text-gray-600">{message}</p>
                 </div>
 
-                {/* Butonlar */}
                 <div className="flex justify-end gap-3">
                     <button
                         type="button"

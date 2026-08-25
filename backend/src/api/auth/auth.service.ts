@@ -1,16 +1,20 @@
+/**
+ * @file auth.service.ts
+ * @description Business logic for authenticating users and issuing signed JWT tokens.
+ */
+
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { LoginDto } from './dto/auth.dto';
-import { AuthRepository } from './auth.reporsitory';
+import { AuthRepository } from './auth.repository';
 
 @Injectable()
 export class AuthService {
     constructor(
         private readonly authRepository: AuthRepository,
-        private jwtService: JwtService,
+        private readonly jwtService: JwtService,
     ) { }
-
 
     async login(dto: LoginDto) {
         const user = await this.authRepository.findUserByEmail(dto.email);
@@ -24,9 +28,13 @@ export class AuthService {
             throw new UnauthorizedException('E-posta veya şifre hatalı.');
         }
 
+        const payload = {
+            sub: user.id,
+            email: user.email,
+            role: user.role,
+            institutionId: user.institutionId,
+        };
 
-
-        const payload = { sub: user.id, email: user.email, role: user.role, institutionId: user.institutionId };
         const token = await this.jwtService.signAsync(payload);
 
         return {
@@ -36,8 +44,8 @@ export class AuthService {
                 id: user.id,
                 email: user.email,
                 role: user.role,
-                institutionId: user.role === 'INSTITUTION' ? user.id : user.institutionId
-            }
+                institutionId: user.role === 'INSTITUTION' ? user.id : user.institutionId,
+            },
         };
     }
 }

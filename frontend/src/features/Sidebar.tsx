@@ -1,10 +1,15 @@
+/**
+ * @file Sidebar.tsx
+ * @description Role-aware navigation sidebar providing links for institution admins and field employees.
+ */
+
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 
 export const Sidebar: React.FC = () => {
     const navigate = useNavigate();
 
-    const storedUser = localStorage.getItem('medisaha_user');
+    const storedUser = typeof window !== 'undefined' ? localStorage.getItem('medisaha_user') : null;
     const parsedUser = storedUser ? JSON.parse(storedUser) : null;
     const role = parsedUser?.role || 'EMPLOYEE';
 
@@ -46,9 +51,8 @@ export const Sidebar: React.FC = () => {
     const links = isInstitution ? institutionLinks : employeeLinks;
 
     return (
-        <aside className={`w-64 text-white min-h-screen flex flex-col justify-between p-4 ${theme.bg}`}>
+        <aside className={`w-64 text-white min-h-screen flex flex-col justify-between p-4 font-sans ${theme.bg}`}>
             <div className="space-y-6">
-
                 <div className={`px-3 py-4 border-b ${theme.border}`}>
                     <h1 className={`text-xl font-bold tracking-wider ${theme.title}`}>MEDİSAHA</h1>
                     <span className={`text-xs ${theme.subtitle}`}>
@@ -63,9 +67,10 @@ export const Sidebar: React.FC = () => {
                             to={link.to}
                             end={link.exact}
                             className={({ isActive }) =>
-                                `px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 cursor-pointer ${isActive
-                                    ? `${theme.activeBg} text-white ${theme.activeShadow}`
-                                    : `${theme.textNormal} ${theme.hoverBg} ${theme.textHover}`
+                                `px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 cursor-pointer ${
+                                    isActive
+                                        ? `${theme.activeBg} text-white ${theme.activeShadow}`
+                                        : `${theme.textNormal} ${theme.hoverBg} ${theme.textHover}`
                                 }`
                             }
                         >

@@ -1,3 +1,8 @@
+/**
+ * @file EmployeeDetail.tsx
+ * @description Institution-facing view for employee profile edits, task history, and payroll calculation.
+ */
+
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Sidebar } from '../Sidebar';
@@ -9,23 +14,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { FormInput } from '../../components/FormInput';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
+import { UNIT_TASK_EARNING_PRICE } from '../../constants/app.constants';
 import toast from 'react-hot-toast';
-
-// ZOD ŞEMALARI
-const EmployeeResponseSchema = z.object({
-    id: z.string(),
-    name: z.string().optional(),
-    firstName: z.string().optional(),
-    lastName: z.string().optional(),
-    email: z.string().optional(),
-    phone: z.string().optional(),
-    user: z.object({
-        email: z.string().optional(),
-        phone: z.string().optional(),
-    }).optional(),
-}).passthrough();
-
-type EmployeeResponse = z.infer<typeof EmployeeResponseSchema>;
 
 const EmployeeFormDataSchema = z.object({
     name: z.string().min(1, 'Ad Soyad zorunludur'),
@@ -35,22 +25,18 @@ const EmployeeFormDataSchema = z.object({
 
 type EmployeeFormData = z.infer<typeof EmployeeFormDataSchema>;
 
-const TaskSchema = z.object({
-    id: z.string(),
-    status: z.string(),
-    description: z.string().optional(),
-    date: z.string().optional(),
-    createdAt: z.string().optional(),
-    notes: z.string().optional(),
-    patient: z.object({
-        name: z.string().optional(),
-        address: z.string().optional(),
-    }).optional(),
-}).passthrough();
-
-type TaskItem = z.infer<typeof TaskSchema>;
-
-const UNIT_PRICE = 250;
+interface TaskDetailItem {
+    id: string;
+    status: string;
+    description?: string;
+    date?: string;
+    createdAt?: string;
+    notes?: string;
+    patient?: {
+        name?: string;
+        address?: string;
+    };
+}
 
 export const EmployeeDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -64,16 +50,16 @@ export const EmployeeDetail: React.FC = () => {
 
     const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<EmployeeFormData>({
         resolver: zodResolver(EmployeeFormDataSchema),
-        defaultValues: { name: '', email: '', phone: '' }
+        defaultValues: { name: '', email: '', phone: '' },
     });
 
     useEffect(() => {
         if (employee) {
-            const emp = employee as EmployeeResponse;
+            const emp = employee as any;
             reset({
                 name: emp.name || (emp.firstName ? `${emp.firstName} ${emp.lastName || ''}`.trim() : ''),
                 email: emp.email || emp.user?.email || '',
-                phone: emp.phone || emp.user?.phone || ''
+                phone: emp.phone || emp.user?.phone || '',
             });
         }
     }, [employee, reset]);
@@ -93,7 +79,7 @@ export const EmployeeDetail: React.FC = () => {
         try {
             await updateEmployeeMutation({ id, data: formData });
             toast.success('Çalışan bilgileri başarıyla güncellendi.');
-        } catch (err) {
+        } catch {
             toast.error('Güncelleme sırasında hata oluştu.');
         }
     };
@@ -110,7 +96,7 @@ export const EmployeeDetail: React.FC = () => {
         onError: () => {
             toast.error('Silme işleminde hata oluştu.');
             setIsConfirmModalOpen(false);
-        }
+        },
     });
 
     if (isEmpLoading) {
@@ -124,14 +110,14 @@ export const EmployeeDetail: React.FC = () => {
         );
     }
 
-    const completedTasks = tasks.filter((t: TaskItem) => t.status === 'COMPLETED' || t.status === 'TAMAMLANDI');
-    const totalEarnings = completedTasks.length * UNIT_PRICE;
+    const typedTasks = tasks as TaskDetailItem[];
+    const completedTasks = typedTasks.filter((t) => t.status === 'COMPLETED' || t.status === 'TAMAMLANDI');
+    const totalEarnings = completedTasks.length * UNIT_TASK_EARNING_PRICE;
 
     return (
         <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar />
             <main className="flex-1 p-8 space-y-6">
-
                 <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm flex justify-between items-center">
                     <div>
                         <h2 className="text-2xl font-extrabold text-gray-900">Çalışan Detay & Yönetim</h2>
@@ -146,7 +132,6 @@ export const EmployeeDetail: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
                     <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4">
                         <h3 className="font-bold text-gray-800 text-base border-b border-gray-100 pb-3">Kişisel Bilgiler</h3>
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -177,12 +162,12 @@ export const EmployeeDetail: React.FC = () => {
                                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100 text-center">
                                     <p className="text-xs text-gray-500 animate-pulse">Görev geçmişi yükleniyor...</p>
                                 </div>
-                            ) : tasks.length === 0 ? (
+                            ) : typedTasks.length === 0 ? (
                                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100 text-center">
                                     <p className="text-xs text-gray-500">Bu çalışana ait henüz atanmış bir görev bulunmuyor.</p>
                                 </div>
                             ) : (
-                                tasks.map((t: TaskItem) => (
+                                typedTasks.map((t) => (
                                     <div key={t.id} className="bg-gray-50 border border-gray-100 rounded-2xl overflow-hidden transition-all">
                                         <div onClick={() => setExpandedTaskId(expandedTaskId === t.id ? null : t.id)} className="p-4 hover:bg-gray-100/70 cursor-pointer flex justify-between items-center text-xs">
                                             <div className="flex flex-col gap-1">
@@ -222,7 +207,6 @@ export const EmployeeDetail: React.FC = () => {
                     cancelText="Vazgeç"
                     confirmVariant="danger"
                 />
-
             </main>
         </div>
     );

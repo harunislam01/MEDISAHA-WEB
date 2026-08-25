@@ -1,23 +1,16 @@
+/**
+ * @file auth.schema.ts
+ * @description Zod validation schemas and TypeScript types for user authentication.
+ */
+
 import { z } from 'zod';
 
-export const UserRoleSchema = z.enum(['DOCTOR', 'NURSE', 'PATIENT', 'ADMIN']);
+export const UserRoleSchema = z.enum(['ADMIN', 'INSTITUTION', 'EMPLOYEE', 'PATIENT']);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 
 export const loginSchema = z.object({
-    email: z.string().min(1, 'E-posta adresi zorunludur').email('Geçersiz e-posta formatı'),
-    password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır'),
+    email: z.string().min(1, 'E-posta adresi zorunludur.').email('Geçersiz e-posta formatı.'),
+    password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır.'),
 });
 
-// export const registerSchema = z.object({
-//     fullname: z.string().min(3, 'Ad soyad en az 3 karakter olmalıdır'),
-//     email: z.string().min(1, 'E-posta adresi zorunludur').email('Geçersiz e-posta formatı'),
-//     password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır'),
-//     role: z.string().refine((val) => ['ADMIN', 'PATIENT', 'DOCTOR', 'NURSE'].includes(val), {
-//         message: "Lütfen menüden geçerli bir sistem rolü seçiniz"
-//     }),
-//     institutionId: z.string().optional(),
-// });
-
-
 export type LoginFormData = z.infer<typeof loginSchema>;
-// export type RegisterFormData = z.infer<typeof registerSchema>;

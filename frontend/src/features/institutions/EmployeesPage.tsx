@@ -1,3 +1,8 @@
+/**
+ * @file EmployeesPage.tsx
+ * @description Institution view for listing and searching employees, toggling active and shift statuses.
+ */
+
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sidebar } from '../Sidebar';
@@ -7,7 +12,6 @@ import { z } from 'zod';
 import { FormInput } from '../../components/FormInput';
 import { DataTable } from '../../components/DataTable';
 import type { Column } from '../../components/DataTable';
-
 
 export const EmployeeDataSchema = z.object({
     id: z.string(),
@@ -27,21 +31,21 @@ export const EmployeesPage: React.FC = () => {
     const { data: employees, isLoading, error } = useGetEmployees();
 
     const { register, watch } = useForm({
-        defaultValues: { search: '' }
+        defaultValues: { search: '' },
     });
     const searchQuery = watch('search');
 
     const handleToggleActive = (employeeId: string, currentStatus: boolean) => {
         updateEmployee({
             id: employeeId,
-            data: { isActive: !currentStatus }
+            data: { isActive: !currentStatus },
         });
     };
 
     const handleToggleShift = (employeeId: string, currentShiftStatus: boolean) => {
         updateEmployee({
             id: employeeId,
-            data: { isOnShift: !currentShiftStatus }
+            data: { isOnShift: !currentShiftStatus },
         });
     };
 
@@ -49,7 +53,7 @@ export const EmployeesPage: React.FC = () => {
 
     const filteredEmployees = typedEmployees.filter((emp) =>
         (emp.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (emp.email || '').toLowerCase().includes(searchQuery.toLowerCase())
+        (emp.email || '').toLowerCase().includes(searchQuery.toLowerCase()),
     );
 
     const tableColumns: Column<EmployeeData>[] = [
@@ -79,8 +83,9 @@ export const EmployeesPage: React.FC = () => {
                         e.stopPropagation();
                         handleToggleActive(emp.id, emp.isActive);
                     }}
-                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${emp.isActive ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-red-50 text-red-700 hover:bg-red-100'
-                        }`}
+                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                        emp.isActive ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-red-50 text-red-700 hover:bg-red-100'
+                    }`}
                 >
                     {emp.isActive ? 'Hesap Açık' : 'Hesap Kapalı'}
                 </button>
@@ -94,8 +99,9 @@ export const EmployeesPage: React.FC = () => {
                         e.stopPropagation();
                         handleToggleShift(emp.id, emp.isOnShift);
                     }}
-                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${emp.isOnShift ? 'bg-sky-50 text-sky-700 hover:bg-sky-100 ring-1 ring-sky-600/20' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        }`}
+                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                        emp.isOnShift ? 'bg-sky-50 text-sky-700 hover:bg-sky-100 ring-1 ring-sky-600/20' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
                 >
                     <span className={`mr-1.5 h-2 w-2 rounded-full ${emp.isOnShift ? 'bg-sky-500 animate-pulse' : 'bg-gray-400'}`}></span>
                     {emp.isOnShift ? 'Sahada (Aktif)' : 'Paydosta'}
@@ -117,7 +123,7 @@ export const EmployeesPage: React.FC = () => {
                     Detay →
                 </button>
             ),
-        }
+        },
     ];
 
     if (error) {
@@ -134,7 +140,7 @@ export const EmployeesPage: React.FC = () => {
     }
 
     return (
-        <div className="flex min-h-screen bg-gray-50">
+        <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar />
             <main className="flex-1 p-8 space-y-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

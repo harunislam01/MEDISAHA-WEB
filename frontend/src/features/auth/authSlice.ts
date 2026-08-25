@@ -1,10 +1,16 @@
+/**
+ * @file authSlice.ts
+ * @description Redux slice for managing user session state, JWT tokens, and localStorage persistence.
+ */
+
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { z } from 'zod';
 
 export const UserSchema = z.object({
     id: z.string(),
-    fullName: z.string().optional(), // Kural esnetildi: Backend bazen boş dönebilir
+    name: z.string().optional(),
+    fullName: z.string().optional(),
     email: z.string().email(),
     role: z.enum(['EMPLOYEE', 'INSTITUTION', 'PATIENT', 'ADMIN']),
     institutionId: z.string().nullable().optional(),
@@ -20,29 +26,27 @@ export const AuthStateSchema = z.object({
 
 export type AuthState = z.infer<typeof AuthStateSchema>;
 
-const storedUser = localStorage.getItem('medisaha_user');
+const storedUser = typeof window !== 'undefined' ? localStorage.getItem('medisaha_user') : null;
 let parsedUser: User | null = null;
 
 if (storedUser) {
     try {
         const rawUser = JSON.parse(storedUser);
-        // .safeParse kullanarak uygulamanın token'ı ve kullanıcıyı aniden silmesini engelliyoruz
         const result = UserSchema.safeParse(rawUser);
         if (result.success) {
             parsedUser = result.data;
         } else {
-            console.warn("Kullanıcı verisi şema ile tam uyuşmadı ama oturum korunuyor:", result.error);
-            parsedUser = rawUser as User; // Veriyi kaybetmemek için ham haliyle kabul et
+            parsedUser = rawUser as User;
         }
     } catch (error) {
-        console.error("Local storage parse hatası:", error);
+        console.error('LocalStorage parse hatası:', error);
     }
 }
 
 const initialState: AuthState = {
     user: parsedUser,
-    token: localStorage.getItem('medisaha_token'),
-    isAuthenticated: !!localStorage.getItem('medisaha_token'),
+    token: typeof window !== 'undefined' ? localStorage.getItem('medisaha_token') : null,
+    isAuthenticated: typeof window !== 'undefined' ? !!localStorage.getItem('medisaha_token') : false,
 };
 
 const authSlice = createSlice({
@@ -51,7 +55,7 @@ const authSlice = createSlice({
     reducers: {
         setCredentials: (
             state,
-            action: PayloadAction<{ user: User; token: string }>
+            action: PayloadAction<{ user: User; token: string }>,
         ) => {
             const { user, token } = action.payload;
             state.user = user;

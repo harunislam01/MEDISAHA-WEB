@@ -1,22 +1,29 @@
+/**
+ * @file financials.repository.ts
+ * @description Data access layer for financial transactions and aggregated summary calculations.
+ */
+
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'src/database/prisma.service';
+import { PrismaService } from '../../database/prisma.service';
+import type { CreateTransactionDto } from './dto/create-transaction.dto';
 
 @Injectable()
 export class FinancialsRepository {
     constructor(private readonly prisma: PrismaService) { }
 
-    // Yeni gelir/gider ekle
-    async create(institutionId: string, data: any) {
+    async create(institutionId: string, data: CreateTransactionDto) {
         return this.prisma.transaction.create({
             data: {
-                ...data,
+                title: data.title,
+                amount: data.amount,
+                type: data.type,
+                description: data.description,
                 institutionId,
-                date: new Date(data.date), // Gelen string tarihi Date objesine çevir
+                date: new Date(data.date),
             },
         });
     }
 
-    // Kurumun tüm işlemlerini listele (Tarihe göre yeniden eskiye)
     async findAll(institutionId: string) {
         return this.prisma.transaction.findMany({
             where: { institutionId },
@@ -24,7 +31,6 @@ export class FinancialsRepository {
         });
     }
 
-    // Dashboard için özet istatistikler (Toplam Gelir, Toplam Gider, Net Durum)
     async getSummary(institutionId: string) {
         const transactions = await this.prisma.transaction.groupBy({
             by: ['type'],
@@ -35,7 +41,7 @@ export class FinancialsRepository {
         let totalIncome = 0;
         let totalExpense = 0;
 
-        transactions.forEach(t => {
+        transactions.forEach((t) => {
             if (t.type === 'INCOME') totalIncome = t._sum.amount || 0;
             if (t.type === 'EXPENSE') totalExpense = t._sum.amount || 0;
         });

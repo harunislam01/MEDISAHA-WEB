@@ -1,7 +1,13 @@
+/**
+ * @file patients.repository.ts
+ * @description Data access layer for patient entities and database transactions.
+ */
+
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'src/database/prisma.service';
-import { CreatePatientDto } from './dto/create-patient.dto';
-import { UpdatePatientDto } from './dto/update-patient.dto';
+import { PrismaService } from '../../database/prisma.service';
+import type { Prisma } from '@prisma/client';
+import type { CreatePatientDto } from './dto/create-patient.dto';
+import type { UpdatePatientDto } from './dto/update-patient.dto';
 
 @Injectable()
 export class PatientsRepository {
@@ -21,7 +27,7 @@ export class PatientsRepository {
     }
 
     async findAll(institutionId: string, search?: string) {
-        const whereClause: any = { institutionId };
+        const whereClause: Prisma.PatientWhereInput = { institutionId };
 
         if (search) {
             whereClause.OR = [
@@ -55,9 +61,7 @@ export class PatientsRepository {
         });
     }
 
-    // Hastayı ve ona bağlı görevleri güvenle silme
     async delete(id: string) {
-        // $transaction ile önce hastanın görevlerini siliyoruz ki veritabanı "sahipsiz görev" hatası vermesin, sonra hastayı siliyoruz.
         return this.prisma.$transaction(async (tx) => {
             await tx.task.deleteMany({ where: { patientId: id } });
             return tx.patient.delete({ where: { id } });

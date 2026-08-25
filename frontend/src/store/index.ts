@@ -1,10 +1,14 @@
-import { configureStore } from "@reduxjs/toolkit";
+/**
+ * @file index.ts
+ * @description Redux store configuration and root state/dispatch exports.
+ */
+
+import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '../features/auth/authSlice';
 
 export const store = configureStore({
     reducer: {
         auth: authReducer,
-        // İleride eklenecek randevu, hasta modüllerinin reducerları buraya gelecek
     },
 });
 

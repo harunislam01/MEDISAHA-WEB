@@ -1,3 +1,8 @@
+/**
+ * @file InstitutionDashboard.tsx
+ * @description Institution command center displaying aggregate operational counts and quick actions.
+ */
+
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGetDashboardStats } from '../../hooks/useEmployees';
@@ -13,8 +18,6 @@ export const InstitutionDashboard: React.FC = () => {
             const storedUser = localStorage.getItem('medisaha_user');
             if (storedUser) {
                 const user = JSON.parse(storedUser);
-
-                // Login sayfasından gelen user objesindeki olası kurum adı alanları
                 const resolvedName = user.name || user.institutionName || user.title || user.companyName;
 
                 if (resolvedName) {
@@ -29,7 +32,7 @@ export const InstitutionDashboard: React.FC = () => {
                 }
             }
         } catch (e) {
-            console.error("Kurum adı okunurken hata oluştu:", e);
+            console.error('Kurum adı okunurken hata oluştu:', e);
         }
     }, []);
 
@@ -61,8 +64,6 @@ export const InstitutionDashboard: React.FC = () => {
         <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar />
             <main className="flex-1 p-8 space-y-6">
-
-                {/* KURUMSAL KARŞILAMA BANNERI */}
                 <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                     <div className="space-y-2">
                         <div className="flex items-center gap-3">
@@ -79,7 +80,6 @@ export const InstitutionDashboard: React.FC = () => {
 
                         <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-3 flex-wrap">
                             <span>Hoş Geldiniz,</span>
-                            {/* Çizgiler tamamen kaldırıldı, temiz ve şık duruş */}
                             <span className="text-sky-600">{institutionName}</span>
                         </h2>
 
@@ -97,7 +97,6 @@ export const InstitutionDashboard: React.FC = () => {
                     </Link>
                 </div>
 
-                {/* İstatistik Kartları Izgarası (Grid) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
                     <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-xs flex flex-col justify-between hover:border-gray-200 transition-all">
                         <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Toplam Çalışan</span>

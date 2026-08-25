@@ -1,14 +1,17 @@
-import React, { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from 'zod';
+/**
+ * @file InstitutionsFormModal.tsx
+ * @description Modal dialog containing the form to create or edit healthcare institution entities.
+ */
+
+import React, { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
     createInstitutionSchema,
     updateInstitutionSchema,
-} from "./schemas/institutions.schema";
-import { FormInput } from "../../components/FormInput";
-
-type InstitutionFormData = z.infer<typeof createInstitutionSchema> & { isActive?: boolean };
+    type InstitutionFormData,
+} from './schemas/institutions.schema';
+import { FormInput } from '../../components/FormInput';
 
 type FormModalProps = {
     isOpen: boolean;
@@ -21,24 +24,37 @@ export const InstitutionFormModal: React.FC<FormModalProps> = ({ isOpen, onClose
     const isEditMode = !!initialData;
 
     const defaultValues: InstitutionFormData = {
-        name: '', managerName: '', phone: '', address: '', city: '', district: '', email: '', password: '', isActive: true,
+        name: '',
+        managerName: '',
+        phone: '',
+        address: '',
+        city: '',
+        district: '',
+        email: '',
+        password: '',
+        isActive: true,
     };
 
     const {
-        register, handleSubmit, reset, formState: { errors, isSubmitting },
+        register,
+        handleSubmit,
+        reset,
+        formState: { errors, isSubmitting },
     } = useForm<InstitutionFormData>({
         resolver: zodResolver(isEditMode ? updateInstitutionSchema : createInstitutionSchema) as any,
         defaultValues,
     });
 
     useEffect(() => {
-        if (isOpen) reset(initialData ? { ...defaultValues, ...initialData } : defaultValues);
+        if (isOpen) {
+            reset(initialData ? { ...defaultValues, ...initialData } : defaultValues);
+        }
     }, [isOpen, initialData, reset]);
 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs font-sans">
             <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between border-b pb-4 mb-4">
                     <h3 className="text-xl font-bold text-gray-900">{isEditMode ? 'Kurum Bilgilerini Güncelle' : 'Yeni Kurum Tanımla'}</h3>
@@ -56,7 +72,13 @@ export const InstitutionFormModal: React.FC<FormModalProps> = ({ isOpen, onClose
 
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Açık Adres</label>
-                        <textarea rows={3} {...register('address')} className={`w-full rounded-lg border p-2 text-sm outline-none focus:ring-2 ${errors.address ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:border-sky-500 focus:ring-sky-200'}`} />
+                        <textarea
+                            rows={3}
+                            {...register('address')}
+                            className={`w-full rounded-lg border p-2 text-sm outline-none focus:ring-2 ${
+                                errors.address ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:border-sky-500 focus:ring-sky-200'
+                            }`}
+                        />
                         {errors.address && <p className="text-xs text-red-500 mt-1">{String(errors.address.message)}</p>}
                     </div>
 

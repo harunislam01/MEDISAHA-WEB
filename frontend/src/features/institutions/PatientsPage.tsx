@@ -1,3 +1,8 @@
+/**
+ * @file PatientsPage.tsx
+ * @description Institution view for managing patient records, searching, and creating new patients.
+ */
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sidebar } from '../Sidebar';
@@ -11,7 +16,12 @@ import { DataTable, type Column } from '../../components/DataTable';
 import toast from 'react-hot-toast';
 
 export const PatientSchema = z.object({
-    id: z.string(), identityNo: z.string(), name: z.string(), phone: z.string(), createdAt: z.string(), isActive: z.boolean(),
+    id: z.string(),
+    identityNo: z.string(),
+    name: z.string(),
+    phone: z.string(),
+    createdAt: z.string(),
+    isActive: z.boolean(),
 });
 type Patient = z.infer<typeof PatientSchema>;
 
@@ -34,24 +44,29 @@ export const PatientsPage: React.FC = () => {
 
     const { register, handleSubmit, reset, formState: { errors } } = useForm<PatientFormData>({
         resolver: zodResolver(PatientFormSchema),
-        defaultValues: { name: '', identityNo: '', phone: '', address: '', description: '' }
+        defaultValues: { name: '', identityNo: '', phone: '', address: '', description: '' },
     });
 
     const { data: patients = [], isLoading } = useQuery({
         queryKey: ['patients', searchTerm],
-        queryFn: () => fetchPatients(searchTerm)
+        queryFn: () => fetchPatients(searchTerm),
     });
 
     const createPatientMutation = useMutation({
         mutationFn: (data: PatientFormData) => createPatient(data),
-        onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['patients'] }); setIsModalOpen(false); reset(); toast.success('Hasta başarıyla kaydedildi!'); },
-        onError: (err: any) => toast.error(err.response?.data?.message || 'Hasta kaydı oluşturulurken hata oluştu.')
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['patients'] });
+            setIsModalOpen(false);
+            reset();
+            toast.success('Hasta başarıyla kaydedildi!');
+        },
+        onError: (err: any) => toast.error(err.response?.data?.message || 'Hasta kaydı oluşturulurken hata oluştu.'),
     });
 
     const toggleActiveMutation = useMutation({
-        mutationFn: ({ id, currentStatus }: { id: string, currentStatus: boolean }) => updatePatient(id, { isActive: !currentStatus }),
+        mutationFn: ({ id, currentStatus }: { id: string; currentStatus: boolean }) => updatePatient(id, { isActive: !currentStatus }),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['patients'] }),
-        onError: () => toast.error('İşlem başarısız.')
+        onError: () => toast.error('İşlem başarısız.'),
     });
 
     const columns: Column<Patient>[] = [
@@ -69,27 +84,32 @@ export const PatientsPage: React.FC = () => {
                 >
                     {toggleActiveMutation.isPending ? '...' : (row.isActive ? 'Aktif' : 'Pasif')}
                 </button>
-            )
+            ),
         },
     ];
 
     return (
-        <div className="flex min-h-screen bg-gray-50">
+        <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar />
             <main className="flex-1 p-8 space-y-6">
                 <div className="flex items-center justify-between">
-                    <div><h2 className="text-2xl font-bold text-gray-900">Hasta Yönetimi</h2><p className="text-sm text-gray-500">Kurumunuza bağlı hastaları listeleyin ve yeni hasta kaydı oluşturun.</p></div>
-                    <button onClick={() => setIsModalOpen(true)} className="px-4 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 shadow-md cursor-pointer">+ Yeni Hasta Ekle</button>
+                    <div>
+                        <h2 className="text-2xl font-bold text-gray-900">Hasta Yönetimi</h2>
+                        <p className="text-sm text-gray-500">Kurumunuza bağlı hastaları listeleyin ve yeni hasta kaydı oluşturun.</p>
+                    </div>
+                    <button onClick={() => setIsModalOpen(true)} className="px-4 py-2.5 text-sm font-semibold text-white bg-sky-600 rounded-xl hover:bg-sky-700 shadow-md cursor-pointer transition-colors">+ Yeni Hasta Ekle</button>
                 </div>
 
                 <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-xs">
-                    <div className="w-full max-w-md"><FormInput label="" type="text" placeholder="İsim veya T.C. Kimlik No ile ara..." register={registerSearch('search')} /></div>
+                    <div className="w-full max-w-md">
+                        <FormInput label="" type="text" placeholder="İsim veya T.C. Kimlik No ile ara..." register={registerSearch('search')} />
+                    </div>
                 </div>
 
                 <DataTable columns={columns} data={patients} isLoading={isLoading} emptyMessage="Aramanıza uygun hasta bulunamadı." onRowClick={(row) => navigate(`/institution-panel/patients/${row.id}`)} />
 
                 {isModalOpen && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-sans">
                         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
                             <h3 className="text-lg font-bold mb-4">Yeni Hasta Ekle</h3>
                             <form onSubmit={handleSubmit((data) => createPatientMutation.mutate(data))} className="space-y-4">

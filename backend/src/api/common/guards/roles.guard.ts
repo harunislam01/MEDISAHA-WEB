@@ -1,20 +1,25 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from "@nestjs/common";
-import { Reflector } from "@nestjs/core";
-import { ROLES_KEY } from "../decorators/roles.decorator";
-import { Role } from "@prisma/client";
-import { AuthenticatedRequest } from "../types/authenticated-request.interface";
+/**
+ * @file roles.guard.ts
+ * @description Role-based access control (RBAC) guard for checking user permissions.
+ */
+
+import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY } from '../decorators/roles.decorator';
+import type { Role } from '@prisma/client';
+import type { AuthenticatedRequest } from '../types/authenticated-request.interface';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
-    constructor(private reflector: Reflector) { }
+    constructor(private readonly reflector: Reflector) { }
 
     canActivate(context: ExecutionContext): boolean {
-        const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
+        const requiredRoles = this.reflector.getAllAndOverride<(Role | string)[]>(ROLES_KEY, [
             context.getHandler(),
             context.getClass(),
         ]);
 
-        if (!requiredRoles) {
+        if (!requiredRoles || requiredRoles.length === 0) {
             return true;
         }
 
@@ -26,7 +31,6 @@ export class RolesGuard implements CanActivate {
         }
 
         const hasRole = requiredRoles.includes(user.role);
-
         if (!hasRole) {
             throw new ForbiddenException(`Bu sayfaya sadece [${requiredRoles.join(', ')}] rolleri erişebilir.`);
         }

@@ -1,3 +1,8 @@
+/**
+ * @file app.controller.spec.ts
+ * @description Unit tests for AppController.
+ */
+
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';

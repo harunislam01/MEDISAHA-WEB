@@ -1,3 +1,8 @@
+/**
+ * @file PatientDetailPage.tsx
+ * @description Institution view for inspecting and modifying detailed patient records and address information.
+ */
+
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -10,7 +15,6 @@ import { FormInput } from '../../components/FormInput';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
 import toast from 'react-hot-toast';
 
-// ZOD ŞEMASI
 const PatientFormDataSchema = z.object({
     name: z.string().min(1, 'Ad Soyad zorunludur'),
     identityNo: z.string().length(11, 'T.C. Kimlik No 11 haneli olmalıdır'),
@@ -35,8 +39,12 @@ export const PatientDetailPage: React.FC = () => {
     const { register, handleSubmit, reset, formState: { errors } } = useForm<PatientFormData>({
         resolver: zodResolver(PatientFormDataSchema),
         defaultValues: {
-            name: '', identityNo: '', phone: '', address: '', description: ''
-        }
+            name: '',
+            identityNo: '',
+            phone: '',
+            address: '',
+            description: '',
+        },
     });
 
     useEffect(() => {
@@ -54,7 +62,7 @@ export const PatientDetailPage: React.FC = () => {
             queryClient.invalidateQueries({ queryKey: ['patientDetails', id] });
             toast.success('Hasta durumu güncellendi.');
         },
-        onError: () => toast.error('Hasta durumu güncellenirken bir hata oluştu.')
+        onError: () => toast.error('Hasta durumu güncellenirken bir hata oluştu.'),
     });
 
     const savePatientMutation = useMutation({
@@ -64,7 +72,7 @@ export const PatientDetailPage: React.FC = () => {
             setIsEditing(false);
             toast.success('Hasta bilgileri başarıyla güncellendi.');
         },
-        onError: () => toast.error('Güncelleme yapılırken hata oluştu.')
+        onError: () => toast.error('Güncelleme yapılırken hata oluştu.'),
     });
 
     const deletePatientMutation = useMutation({
@@ -77,7 +85,7 @@ export const PatientDetailPage: React.FC = () => {
         onError: () => {
             toast.error('Hasta silinirken bir hata oluştu.');
             setIsDeleteModalOpen(false);
-        }
+        },
     });
 
     const onSubmit = (data: PatientFormData) => {
@@ -109,10 +117,9 @@ export const PatientDetailPage: React.FC = () => {
     }
 
     return (
-        <div className="flex min-h-screen bg-gray-50">
+        <div className="flex min-h-screen bg-gray-50 font-sans">
             <Sidebar />
             <main className="flex-1 p-8 space-y-6">
-
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                         <button onClick={() => navigate('/institution-panel/patients')} className="p-2 text-gray-500 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
@@ -140,8 +147,8 @@ export const PatientDetailPage: React.FC = () => {
                         </div>
                         <div className="flex gap-3">
                             <button
-                                type={isEditing ? "submit" : "button"}
-                                form={isEditing ? "patient-form" : undefined}
+                                type={isEditing ? 'submit' : 'button'}
+                                form={isEditing ? 'patient-form' : undefined}
                                 disabled={savePatientMutation.isPending}
                                 className="px-4 py-1.5 text-sm font-semibold rounded-full bg-sky-600 text-white hover:bg-sky-700 cursor-pointer shadow-sm transition-colors disabled:opacity-50"
                                 onClick={(e) => {
@@ -233,7 +240,6 @@ export const PatientDetailPage: React.FC = () => {
                     cancelText="Vazgeç"
                     confirmVariant="danger"
                 />
-
             </main>
         </div>
     );

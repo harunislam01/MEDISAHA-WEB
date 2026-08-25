@@ -1,3 +1,8 @@
+/**
+ * @file employee.schema.ts
+ * @description Zod validation schemas and TypeScript types for employee creation and updates.
+ */
+
 import { z } from 'zod';
 
 export const createEmployeeSchema = z.object({

@@ -1,3 +1,8 @@
+/**
+ * @file DataTable.tsx
+ * @description Accessible and reusable data table component with loading, empty states, and row selection.
+ */
+
 import React, { memo, useCallback } from 'react';
 import type { KeyboardEvent } from 'react';
 
@@ -31,7 +36,7 @@ const TableRowComponent = <T extends { id: string | number }>({
                 onRowClick(row);
             }
         },
-        [onRowClick, row]
+        [onRowClick, row],
     );
 
     return (
@@ -44,7 +49,7 @@ const TableRowComponent = <T extends { id: string | number }>({
             className={`hover:bg-gray-50/50 transition-colors ${onRowClick
                 ? 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-inset'
                 : ''
-                }`}
+            }`}
         >
             {columns.map((col, index) => (
                 <td key={index} className={`p-4 ${col.className || ''}`}>
@@ -63,7 +68,7 @@ export const DataTable = <T extends { id: string | number }>({
     columns,
     data,
     isLoading,
-    emptyMessage = "Kayıt bulunamadı.",
+    emptyMessage = 'Kayıt bulunamadı.',
     onRowClick,
 }: DataTableProps<T>) => {
     if (isLoading) {

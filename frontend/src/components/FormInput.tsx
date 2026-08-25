@@ -1,3 +1,8 @@
+/**
+ * @file FormInput.tsx
+ * @description Standardized input field wrapper with labels and validation error display.
+ */
+
 import React from 'react';
 
 type FormInputProps = React.InputHTMLAttributes<HTMLInputElement> & {
@@ -9,9 +14,11 @@ type FormInputProps = React.InputHTMLAttributes<HTMLInputElement> & {
 export const FormInput: React.FC<FormInputProps> = ({ label, register, error, ...rest }) => {
     return (
         <div className="w-full">
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-                {label}
-            </label>
+            {label && (
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    {label}
+                </label>
+            )}
             <input
                 {...(register || {})}
                 {...rest}

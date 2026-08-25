@@ -1,9 +1,12 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import axiosInstance from "../api/axios";
-import { type CreateInstitutionInput, type UpdateInstitutionInput } from "../features/institutions/schemas/institutions.schema";
+/**
+ * @file useInstitutions.ts
+ * @description React Query hooks for fetching, creating, updating, and deleting institutions.
+ */
 
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import axiosInstance from '../api/axios';
+import type { CreateInstitutionInput, UpdateInstitutionInput } from '../features/institutions/schemas/institutions.schema';
 
-// Listeleme isteği
 export const useGetInstitutions = () => {
     return useQuery({
         queryKey: ['institutions'],
@@ -14,7 +17,6 @@ export const useGetInstitutions = () => {
     });
 };
 
-// Kurum Oluşturma (POST)
 export const useCreateInstitution = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -23,13 +25,11 @@ export const useCreateInstitution = () => {
             return response.data;
         },
         onSuccess: () => {
-            // Başarılı kayıttan sonra listeyi otomatik yenile
             queryClient.invalidateQueries({ queryKey: ['institutions'] });
         },
     });
 };
 
-// Kurum Güncelleme (PATCH)
 export const useUpdateInstitution = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -43,7 +43,6 @@ export const useUpdateInstitution = () => {
     });
 };
 
-// Kurum Silme (DELETE)
 export const useDeleteInstitution = () => {
     const queryClient = useQueryClient();
     return useMutation({

@@ -1,7 +1,13 @@
+/**
+ * @file institutions.service.ts
+ * @description Business logic for institution onboarding, updates, and user association.
+ */
+
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { InstitutionsRepository } from './institutions.repository';
-import { CreateInstitutionDto, UpdateInstitutionDto } from './dto/institutions.dto';
+import type { CreateInstitutionDto, UpdateInstitutionDto } from './dto/institutions.dto';
 import * as bcrypt from 'bcrypt';
+import { BCRYPT_SALT_ROUNDS } from '../common/constants/app.constants';
 
 @Injectable()
 export class InstitutionsService {
@@ -9,12 +15,16 @@ export class InstitutionsService {
 
     async create(dto: CreateInstitutionDto) {
         const existingUser = await this.institutionsRepository.findUserByEmail(dto.email);
-        if (existingUser) throw new ConflictException('Bu e-posta adresi sistemde zaten kayıtlı.');
+        if (existingUser) {
+            throw new ConflictException('Bu e-posta adresi sistemde zaten kayıtlı.');
+        }
 
         const existingInst = await this.institutionsRepository.findInstitutionByName(dto.name);
-        if (existingInst) throw new ConflictException('Bu kurum adı zaten kullanımda.');
+        if (existingInst) {
+            throw new ConflictException('Bu kurum adı zaten kullanımda.');
+        }
 
-        const hashedPassword = await bcrypt.hash(dto.password, 10);
+        const hashedPassword = await bcrypt.hash(dto.password, BCRYPT_SALT_ROUNDS);
         return this.institutionsRepository.createWithUser(dto, hashedPassword);
     }
 
@@ -24,7 +34,9 @@ export class InstitutionsService {
 
     async findOne(id: string) {
         const institution = await this.institutionsRepository.findOne(id);
-        if (!institution) throw new NotFoundException('Aranan kurum sistemde bulunamadı.');
+        if (!institution) {
+            throw new NotFoundException('Aranan kurum sistemde bulunamadı.');
+        }
         return institution;
     }
 

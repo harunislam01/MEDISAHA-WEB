@@ -1,3 +1,8 @@
+/**
+ * @file AddTransactionModal.tsx
+ * @description Modal form component for adding new income or expense transaction entries.
+ */
+
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -26,16 +31,16 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen
         register,
         handleSubmit,
         reset,
-        formState: { errors }
+        formState: { errors },
     } = useForm<TransactionFormData>({
-        resolver: zodResolver(TransactionFormSchema), // YENİ: Zod Entegrasyonu
+        resolver: zodResolver(TransactionFormSchema),
         defaultValues: {
             type: 'INCOME',
             title: '',
             amount: 0,
             date: new Date().toISOString().split('T')[0],
-            description: ''
-        }
+            description: '',
+        },
     });
 
     const { mutate: createTransaction, isPending } = useCreateTransaction();
@@ -47,15 +52,16 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen
             onSuccess: () => {
                 reset();
                 onClose();
+                toast.success('İşlem başarıyla eklendi.');
             },
             onError: (err: any) => {
                 toast.error(err.response?.data?.message || 'İşlem eklenirken bir hata oluştu.');
-            }
+            },
         });
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-sans">
             <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
                 <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                     <h3 className="text-lg font-bold text-gray-900">Yeni Finansal İşlem Ekle</h3>

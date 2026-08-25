@@ -1,10 +1,15 @@
-import ReactDOM from 'react-dom/client'
-import App from './App.tsx'
-import './index.css'
-import { Provider } from 'react-redux'
-import { store } from './store'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Toaster } from 'react-hot-toast'
+/**
+ * @file main.tsx
+ * @description Frontend entry point with Redux Provider, TanStack QueryClientProvider, and Toast notifications.
+ */
+
+import ReactDOM from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+import { Provider } from 'react-redux';
+import { store } from './store';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from 'react-hot-toast';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -12,7 +17,7 @@ const queryClient = new QueryClient({
       retry: false,
     },
   },
-})
+});
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <Provider store={store}>
@@ -43,7 +48,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           },
         }}
       />
-
     </QueryClientProvider>
   </Provider>,
-)
+);
