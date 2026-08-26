@@ -18,10 +18,6 @@
         {
             "src": "/api/(.*)",
             "dest": "backend/src/main.ts"
-        },
-        {
-            "src": "/(.*)",
-            "dest": "/frontend/dist/$1"
         }
     ]
 }
