@@ -38,8 +38,8 @@ if (storedUser) {
         } else {
             parsedUser = rawUser as User;
         }
-    } catch (error) {
-        console.error('LocalStorage parse hatası:', error);
+    } catch {
+        // Fallback gracefully on corrupt localStorage data
     }
 }
 

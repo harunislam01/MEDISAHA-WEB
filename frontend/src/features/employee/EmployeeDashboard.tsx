@@ -1,6 +1,6 @@
 /**
  * @file EmployeeDashboard.tsx
- * @description Main dashboard view for field employees to control shift status and view assigned tasks.
+ * @description Main dashboard view for field employees to control shift status, view assigned tasks, and access skeleton loading.
  */
 
 import React, { useState } from 'react';
@@ -9,6 +9,8 @@ import { useGetMyTasks, useUpdateTaskStatus } from '../../hooks/useTasks';
 import { useUpdateEmployee, useGetEmployee } from '../../hooks/useEmployees';
 import { useLocationTracker } from '../../hooks/useLocationTracker';
 import { TASK_STATUS_OPTIONS } from '../../constants/app.constants';
+import { CardSkeleton } from '../../components/Skeleton';
+import { EmptyState } from '../../components/EmptyState';
 import toast from 'react-hot-toast';
 
 interface StoredEmployeeUser {
@@ -39,8 +41,8 @@ const getStoredUser = (): StoredEmployeeUser | null => {
         if (stored) {
             try {
                 return JSON.parse(stored);
-            } catch (e) {
-                console.error('Kullanıcı verisi parse edilemedi', e);
+            } catch {
+                // Fallback gracefully on corrupt localStorage data
             }
         }
     }
@@ -129,21 +131,25 @@ export const EmployeeDashboard: React.FC = () => {
     const displayedTasks = taskTab === 'ACTIVE' ? activeTasks : completedTasks;
 
     return (
-        <div className="flex min-h-screen bg-gray-50 font-sans">
+        <div className="flex min-h-screen bg-slate-50 font-sans">
             <Sidebar />
 
-            <main className="flex-1 p-8">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-extrabold text-gray-900">
-                        Hoşgeldiniz, {activeUser?.name?.split(' ')[0] || 'Değerli Çalışanımız'} 👋
+            <main className="flex-1 p-6 md:p-8 space-y-8 max-w-7xl">
+                <div>
+                    <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                        Hoş geldiniz, {activeUser?.name?.split(' ')[0] || 'Değerli Çalışanımız'} 👋
                     </h1>
-                    <p className="text-gray-500 mt-1">Saha operasyonlarınızı ve görevlerinizi buradan yönetebilirsiniz.</p>
+                    <p className="text-slate-500 mt-1">Saha operasyonlarınızı ve görevlerinizi buradan yönetebilirsiniz.</p>
                 </div>
 
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between mb-10">
+                {/* Shift Control Banner */}
+                <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xs border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all duration-200 hover:shadow-sm">
                     <div>
-                        <h3 className="text-xl font-bold text-gray-900">Mesai Durumu</h3>
-                        <p className="text-sm text-gray-500 mt-1">
+                        <div className="flex items-center gap-2">
+                            <span className="text-lg">🕒</span>
+                            <h3 className="text-xl font-bold text-slate-900">Mesai Durumu</h3>
+                        </div>
+                        <p className="text-sm text-slate-500 mt-1.5 max-w-xl">
                             {!activeUser || isUserLoading
                                 ? 'Güncel durumunuz kontrol ediliyor...'
                                 : activeUser.isOnShift
@@ -153,115 +159,140 @@ export const EmployeeDashboard: React.FC = () => {
                     </div>
 
                     <button
+                        type="button"
                         onClick={handleShiftToggle}
                         disabled={!activeUser || isUserLoading}
-                        className={`px-6 py-3 rounded-xl font-bold text-white shadow-md transition-all flex items-center gap-3 ${!activeUser || isUserLoading
-                            ? 'bg-gray-300 cursor-not-allowed'
-                            : activeUser.isOnShift
-                                ? 'bg-red-500 hover:bg-red-600 ring-4 ring-red-500/20 cursor-pointer'
-                                : 'bg-emerald-500 hover:bg-emerald-600 ring-4 ring-emerald-500/20 cursor-pointer'
-                            }`}
+                        aria-label={activeUser?.isOnShift ? 'Mesaiyi bitir' : 'Mesaiye başla'}
+                        className={`px-6 py-3.5 rounded-2xl font-bold text-white shadow-md transition-all duration-150 flex items-center gap-3 active:scale-95 cursor-pointer shrink-0 ${
+                            !activeUser || isUserLoading
+                                ? 'bg-slate-300 cursor-not-allowed'
+                                : activeUser.isOnShift
+                                    ? 'bg-red-500 hover:bg-red-600 ring-4 ring-red-500/20 shadow-red-500/25'
+                                    : 'bg-emerald-500 hover:bg-emerald-600 ring-4 ring-emerald-500/20 shadow-emerald-500/25'
+                        }`}
                     >
                         <span className={`h-2.5 w-2.5 rounded-full bg-white ${activeUser?.isOnShift ? 'animate-pulse' : ''}`}></span>
                         {activeUser?.isOnShift ? 'Mesaiyi Bitir' : 'Mesaiye Başla'}
                     </button>
                 </div>
 
-                <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-2xl font-bold text-gray-900">Görevlerim</h2>
+                {/* Task List Header and Tabs */}
+                <div>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <h2 className="text-2xl font-extrabold text-slate-900">Görevlerim</h2>
 
-                    <div className="flex bg-gray-200/50 p-1 rounded-lg">
-                        <button
-                            onClick={() => setTaskTab('ACTIVE')}
-                            className={`px-4 py-2 rounded-md text-sm font-semibold transition-all cursor-pointer ${taskTab === 'ACTIVE' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                        >
-                            Aktif Görevler ({activeTasks.length})
-                        </button>
-                        <button
-                            onClick={() => setTaskTab('COMPLETED')}
-                            className={`px-4 py-2 rounded-md text-sm font-semibold transition-all cursor-pointer ${taskTab === 'COMPLETED' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                        >
-                            Geçmiş Görevler ({completedTasks.length})
-                        </button>
+                        <div className="flex bg-slate-200/60 p-1 rounded-xl">
+                            <button
+                                type="button"
+                                onClick={() => setTaskTab('ACTIVE')}
+                                aria-label={`Aktif Görevler (${activeTasks.length})`}
+                                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer ${
+                                    taskTab === 'ACTIVE' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                            >
+                                Aktif Görevler ({activeTasks.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTaskTab('COMPLETED')}
+                                aria-label={`Geçmiş Görevler (${completedTasks.length})`}
+                                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer ${
+                                    taskTab === 'COMPLETED' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                            >
+                                Geçmiş Görevler ({completedTasks.length})
+                            </button>
+                        </div>
                     </div>
-                </div>
 
-                {isTasksLoading ? (
-                    <p className="text-gray-500 font-medium">Görevleriniz yükleniyor...</p>
-                ) : displayedTasks.length === 0 ? (
-                    <div className="p-8 text-center bg-white rounded-xl border border-gray-100 shadow-sm">
-                        <p className="text-gray-500">
-                            {taskTab === 'ACTIVE'
-                                ? 'Şu an için size atanmış aktif bir görev bulunmuyor. Harika!'
-                                : 'Henüz tamamlanmış bir göreviniz bulunmuyor.'}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {displayedTasks.map((task) => (
-                            <div key={task.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between hover:shadow-md transition-shadow">
-                                <div>
-                                    <div className="flex justify-between items-start mb-3">
-                                        <span className="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md">
-                                            {new Date(task.date).toLocaleDateString('tr-TR')} - {task.time}
-                                        </span>
-                                        <span className={`text-xs font-bold px-2.5 py-1 rounded-md ${task.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
-                                            task.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-700' :
-                                                'bg-yellow-100 text-yellow-700'
+                    {isTasksLoading ? (
+                        <CardSkeleton count={3} />
+                    ) : displayedTasks.length === 0 ? (
+                        <EmptyState
+                            title={taskTab === 'ACTIVE' ? 'Aktif Görev Bulunmuyor' : 'Tamamlanan Görev Yok'}
+                            description={
+                                taskTab === 'ACTIVE'
+                                    ? 'Şu an için size atanmış bekleyen bir görev bulunmuyor. Harika!'
+                                    : 'Henüz tamamlanmış bir görev kaydınız bulunmuyor.'
+                            }
+                            icon="calendar"
+                        />
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {displayedTasks.map((task) => (
+                                <div key={task.id} className="bg-white p-6 rounded-3xl shadow-xs border border-slate-100 flex flex-col justify-between hover:border-slate-200 hover:shadow-md transition-all duration-200">
+                                    <div>
+                                        <div className="flex justify-between items-start mb-3">
+                                            <span className="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-full">
+                                                {new Date(task.date).toLocaleDateString('tr-TR')} - {task.time}
+                                            </span>
+                                            <span className={`text-xs font-bold px-3 py-1 rounded-full ${
+                                                task.status === 'COMPLETED'
+                                                    ? 'bg-emerald-100 text-emerald-700'
+                                                    : task.status === 'IN_PROGRESS'
+                                                        ? 'bg-sky-100 text-sky-700'
+                                                        : 'bg-amber-100 text-amber-700'
                                             }`}>
-                                            {TASK_STATUS_OPTIONS.find((opt) => opt.value === task.status)?.label || task.status}
-                                        </span>
-                                    </div>
-                                    <h3 className="font-bold text-gray-800 text-lg mb-1">{task.patient?.name || 'Bilinmeyen Hasta'}</h3>
-
-                                    <div className="text-xs text-gray-500 mb-3 space-y-1">
-                                        <p>📞 {task.patient?.phone || 'Telefon yok'}</p>
-                                        <p className="line-clamp-2">📍 {task.patient?.address || 'Adres girilmemiş.'}</p>
-                                    </div>
-
-                                    <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-100 mb-4">
-                                        {task.description || 'Açıklama girilmemiş.'}
-                                    </p>
-                                </div>
-
-                                <div className="mt-auto flex flex-col gap-3">
-                                    {taskTab === 'ACTIVE' && (
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <a
-                                                href={`tel:${task.patient?.phone}`}
-                                                className="flex items-center justify-center gap-1 bg-sky-50 text-sky-700 hover:bg-sky-100 py-2 rounded-lg text-sm font-semibold transition-colors"
-                                            >
-                                                <span className="text-lg">📱</span> Ara
-                                            </a>
-                                            <a
-                                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(task.patient?.address || '')}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex items-center justify-center gap-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 py-2 rounded-lg text-sm font-semibold transition-colors"
-                                            >
-                                                <span className="text-lg">🗺️</span> Yol Tarifi
-                                            </a>
+                                                {TASK_STATUS_OPTIONS.find((opt) => opt.value === task.status)?.label || task.status}
+                                            </span>
                                         </div>
-                                    )}
+                                        <h3 className="font-bold text-slate-900 text-lg mb-1">{task.patient?.name || 'Bilinmeyen Hasta'}</h3>
 
-                                    <div className="border-t border-gray-100 pt-3">
-                                        <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Görev Durumu</label>
-                                        <select
-                                            value={task.status}
-                                            onChange={(e) => updateStatus({ taskId: task.id, status: e.target.value })}
-                                            disabled={isUpdating || task.status === 'COMPLETED'}
-                                            className="w-full text-sm font-medium p-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer bg-slate-50 disabled:opacity-60"
-                                        >
-                                            {TASK_STATUS_OPTIONS.map((opt) => (
-                                                <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                            ))}
-                                        </select>
+                                        <div className="text-xs text-slate-500 mb-3 space-y-1">
+                                            <p>📞 {task.patient?.phone || 'Telefon yok'}</p>
+                                            <p className="line-clamp-2">📍 {task.patient?.address || 'Adres girilmemiş.'}</p>
+                                        </div>
+
+                                        <p className="text-sm text-slate-700 bg-slate-50/80 p-3.5 rounded-xl border border-slate-100 mb-4 leading-relaxed">
+                                            {task.description || 'Açıklama girilmemiş.'}
+                                        </p>
+                                    </div>
+
+                                    <div className="mt-auto flex flex-col gap-3">
+                                        {taskTab === 'ACTIVE' && (
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <a
+                                                    href={`tel:${task.patient?.phone}`}
+                                                    aria-label={`Hastayı ara: ${task.patient?.name || ''}`}
+                                                    className="flex items-center justify-center gap-1.5 bg-sky-50 text-sky-700 hover:bg-sky-100 active:scale-95 py-2.5 rounded-xl text-xs font-bold transition-all duration-150"
+                                                >
+                                                    <span className="text-sm" aria-hidden="true">📱</span> Ara
+                                                </a>
+                                                <a
+                                                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(task.patient?.address || '')}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label={`Haritada yol tarifi al: ${task.patient?.name || ''}`}
+                                                    className="flex items-center justify-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 active:scale-95 py-2.5 rounded-xl text-xs font-bold transition-all duration-150"
+                                                >
+                                                    <span className="text-sm" aria-hidden="true">🗺️</span> Yol Tarifi
+                                                </a>
+                                            </div>
+                                        )}
+
+                                        <div className="border-t border-slate-100 pt-3">
+                                            <label htmlFor={`task-status-${task.id}`} className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                                                Görev Durumu
+                                            </label>
+                                            <select
+                                                id={`task-status-${task.id}`}
+                                                value={task.status}
+                                                aria-label={`Görev durumunu değiştir: ${task.patient?.name || ''}`}
+                                                onChange={(e) => updateStatus({ taskId: task.id, status: e.target.value })}
+                                                disabled={isUpdating || task.status === 'COMPLETED'}
+                                                className="w-full text-xs font-semibold p-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer bg-slate-50/50 disabled:opacity-60 transition-all"
+                                            >
+                                                {TASK_STATUS_OPTIONS.map((opt) => (
+                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                                ))}
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
+                            ))}
+                        </div>
+                    )}
+                </div>
             </main>
         </div>
     );

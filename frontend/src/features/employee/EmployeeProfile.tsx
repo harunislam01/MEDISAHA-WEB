@@ -1,6 +1,6 @@
 /**
  * @file EmployeeProfile.tsx
- * @description View and form for employees to manage their personal contact details and password.
+ * @description View and form for employees to manage their personal contact details and password with skeleton and a11y support.
  */
 
 import React, { useEffect } from 'react';
@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { FormInput } from '../../components/FormInput';
 import { useGetEmployee, useUpdateEmployee } from '../../hooks/useEmployees';
 import type { UpdateEmployeeInput } from '../institutions/schemas/employee.schema';
+import { FormSkeleton } from '../../components/Skeleton';
 import toast from 'react-hot-toast';
 
 export const EmployeeProfile: React.FC = () => {
@@ -67,79 +68,73 @@ export const EmployeeProfile: React.FC = () => {
         }
     };
 
-    if (isFetching) {
-        return (
-            <div className="flex min-h-screen bg-gray-50">
-                <Sidebar />
-                <main className="flex-1 p-8 flex items-center justify-center">
-                    <p className="text-gray-500 font-medium animate-pulse">Profil yükleniyor...</p>
-                </main>
-            </div>
-        );
-    }
-
     return (
-        <div className="flex min-h-screen bg-gray-50 font-sans">
+        <div className="flex min-h-screen bg-slate-50 font-sans">
             <Sidebar />
-            <main className="flex-1 p-8 max-w-4xl">
-                <div className="mb-8">
-                    <h2 className="text-2xl font-bold text-gray-900">Profil Bilgilerim</h2>
-                    <p className="text-sm text-gray-500 mt-1">Kişisel bilgilerinizi buradan düzenleyebilir ve güncelleyebilirsiniz.</p>
+            <main className="flex-1 p-6 md:p-8 max-w-4xl space-y-6">
+                <div>
+                    <h2 className="text-2xl font-extrabold text-slate-900">Profil Bilgilerim</h2>
+                    <p className="text-sm text-slate-500 mt-1">Kişisel bilgilerinizi buradan düzenleyebilir ve güncelleyebilirsiniz.</p>
                 </div>
 
-                <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-6">
-                    <FormInput
-                        label="E-Posta (Sistem Kimliği)"
-                        type="email"
-                        disabled
-                        register={register('email')}
-                    />
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {isFetching ? (
+                    <FormSkeleton />
+                ) : (
+                    <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-6 md:p-8 rounded-3xl border border-slate-100 shadow-xs space-y-6">
                         <FormInput
-                            label="Ad Soyad"
-                            type="text"
-                            register={register('name', { required: 'Ad Soyad zorunludur' })}
-                            error={errors.name?.message as string}
+                            label="E-Posta (Sistem Kimliği)"
+                            type="email"
+                            disabled
+                            register={register('email')}
                         />
-                        <FormInput
-                            label="Telefon Numarası"
-                            type="text"
-                            register={register('phone', { required: 'Telefon zorunludur' })}
-                            error={errors.phone?.message as string}
-                        />
-                    </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <FormInput
-                            label="T.C. Kimlik Numarası"
-                            type="text"
-                            register={register('identityNo', { required: 'T.C. Kimlik zorunludur' })}
-                            error={errors.identityNo?.message as string}
-                        />
-                        <FormInput
-                            label="Unvan"
-                            type="text"
-                            register={register('title', { required: 'Unvan zorunludur' })}
-                            error={errors.title?.message as string}
-                        />
-                    </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormInput
+                                label="Ad Soyad"
+                                type="text"
+                                register={register('name', { required: 'Ad Soyad zorunludur' })}
+                                error={errors.name?.message as string}
+                            />
+                            <FormInput
+                                label="Telefon Numarası"
+                                type="text"
+                                register={register('phone', { required: 'Telefon zorunludur' })}
+                                error={errors.phone?.message as string}
+                            />
+                        </div>
 
-                    <FormInput
-                        label="Yeni Şifre (İsteğe bağlı)"
-                        type="password"
-                        placeholder="Değiştirmek istemiyorsanız boş bırakın"
-                        register={register('password')}
-                    />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormInput
+                                label="T.C. Kimlik Numarası"
+                                type="text"
+                                register={register('identityNo', { required: 'T.C. Kimlik zorunludur' })}
+                                error={errors.identityNo?.message as string}
+                            />
+                            <FormInput
+                                label="Unvan"
+                                type="text"
+                                register={register('title', { required: 'Unvan zorunludur' })}
+                                error={errors.title?.message as string}
+                            />
+                        </div>
 
-                    <button
-                        type="submit"
-                        disabled={isUpdating}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-md transition-all text-sm disabled:opacity-50 cursor-pointer"
-                    >
-                        {isUpdating ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
-                    </button>
-                </form>
+                        <FormInput
+                            label="Yeni Şifre (İsteğe bağlı)"
+                            type="password"
+                            placeholder="Değiştirmek istemiyorsanız boş bırakın"
+                            register={register('password')}
+                        />
+
+                        <button
+                            type="submit"
+                            disabled={isUpdating}
+                            aria-label="Değişiklikleri Kaydet"
+                            className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold py-3.5 px-8 rounded-2xl shadow-md shadow-emerald-600/20 transition-all duration-150 text-sm disabled:opacity-50 cursor-pointer"
+                        >
+                            {isUpdating ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
+                        </button>
+                    </form>
+                )}
             </main>
         </div>
     );

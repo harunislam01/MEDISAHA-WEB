@@ -1,10 +1,12 @@
 /**
  * @file DataTable.tsx
- * @description Accessible and reusable data table component with loading, empty states, and row selection.
+ * @description Accessible and responsive data table component with skeleton loading, empty state fallback, and keyboard navigation.
  */
 
 import React, { memo, useCallback } from 'react';
 import type { KeyboardEvent } from 'react';
+import { TableSkeleton } from './Skeleton';
+import { EmptyState } from './EmptyState';
 
 export interface Column<T> {
     header: string;
@@ -18,6 +20,7 @@ interface DataTableProps<T> {
     isLoading: boolean;
     emptyMessage?: string;
     onRowClick?: (row: T) => void;
+    ariaLabel?: string;
 }
 
 const TableRowComponent = <T extends { id: string | number }>({
@@ -46,9 +49,9 @@ const TableRowComponent = <T extends { id: string | number }>({
             onKeyDown={onRowClick ? handleKeyDown : undefined}
             role={onRowClick ? 'button' : undefined}
             tabIndex={onRowClick ? 0 : undefined}
-            className={`hover:bg-gray-50/50 transition-colors ${onRowClick
-                ? 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-inset'
-                : ''
+            aria-label={onRowClick ? 'Select row record' : undefined}
+            className={`hover:bg-slate-50/80 transition-colors duration-150 ${
+                onRowClick ? 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-inset' : ''
             }`}
         >
             {columns.map((col, index) => (
@@ -70,56 +73,34 @@ export const DataTable = <T extends { id: string | number }>({
     isLoading,
     emptyMessage = 'Kayıt bulunamadı.',
     onRowClick,
+    ariaLabel = 'Data table',
 }: DataTableProps<T>) => {
     if (isLoading) {
         return (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-xs p-8 flex justify-center items-center">
-                <div className="flex flex-col items-center gap-3">
-                    <span className="h-8 w-8 border-4 border-sky-600 border-t-transparent rounded-full animate-spin"></span>
-                    <p className="text-gray-500 font-medium">Veriler yükleniyor...</p>
-                </div>
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-6">
+                <TableSkeleton rows={5} columns={columns.length} />
             </div>
         );
     }
 
     if (data.length === 0) {
-        return (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-xs p-12 text-center">
-                <div className="flex flex-col items-center gap-3">
-                    <svg
-                        className="w-16 h-16 text-gray-300"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={1.5}
-                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        />
-                    </svg>
-                    <p className="text-gray-400 font-medium">{emptyMessage}</p>
-                </div>
-            </div>
-        );
+        return <EmptyState description={emptyMessage} icon="search" />;
     }
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto w-full">
+                <table className="w-full text-left border-collapse min-w-[600px]" aria-label={ariaLabel}>
                     <thead>
-                        <tr className="bg-gray-50 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                        <tr className="bg-slate-50 border-b border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             {columns.map((col, index) => (
-                                <th key={index} className={`p-4 ${col.className || ''}`}>
+                                <th key={index} scope="col" className={`p-4 ${col.className || ''}`}>
                                     {col.header}
                                 </th>
                             ))}
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
+                    <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
                         {data.map((row) => (
                             <TableRow
                                 key={row.id}

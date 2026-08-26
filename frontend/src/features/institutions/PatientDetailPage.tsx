@@ -1,6 +1,6 @@
 /**
  * @file PatientDetailPage.tsx
- * @description Institution view for inspecting and modifying detailed patient records and address information.
+ * @description Institution view for inspecting and modifying detailed patient records and address information with a11y support.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getPatientById, updatePatient, deletePatient } from '../../api/patients';
 import { FormInput } from '../../components/FormInput';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
+import { FormSkeleton } from '../../components/Skeleton';
 import toast from 'react-hot-toast';
 
 const PatientFormDataSchema = z.object({
@@ -92,142 +93,142 @@ export const PatientDetailPage: React.FC = () => {
         savePatientMutation.mutate(data);
     };
 
-    if (isLoading) {
-        return (
-            <div className="flex min-h-screen bg-gray-50">
-                <Sidebar />
-                <main className="flex-1 p-8 flex justify-center items-center">
-                    <span className="text-gray-500 font-medium">Veriler yükleniyor...</span>
-                </main>
-            </div>
-        );
-    }
-
-    if (error || !patient) {
-        return (
-            <div className="flex min-h-screen bg-gray-50">
-                <Sidebar />
-                <main className="flex-1 p-8">
-                    <div className="p-4 text-sm text-red-700 bg-red-50 rounded-lg border border-red-200">
-                        {error ? (error as Error).message : 'Hasta bulunamadı.'}
-                    </div>
-                </main>
-            </div>
-        );
-    }
-
     return (
-        <div className="flex min-h-screen bg-gray-50 font-sans">
+        <div className="flex min-h-screen bg-slate-50 font-sans">
             <Sidebar />
-            <main className="flex-1 p-8 space-y-6">
+            <main className="flex-1 p-6 md:p-8 space-y-6 max-w-7xl">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                        <button onClick={() => navigate('/institution-panel/patients')} className="p-2 text-gray-500 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
+                        <button
+                            type="button"
+                            onClick={() => navigate('/institution-panel/patients')}
+                            aria-label="Hasta listesine geri dön"
+                            className="p-2.5 text-slate-500 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 active:scale-95 transition-all duration-150 cursor-pointer shadow-xs"
+                        >
                             ← Geri
                         </button>
                         <div>
-                            <h2 className="text-2xl font-bold text-gray-900">Hasta Detayları</h2>
-                            <p className="text-sm text-gray-500">Hastaya ait tüm bilgileri buradan görüntüleyebilir ve düzenleyebilirsiniz.</p>
+                            <h2 className="text-2xl font-extrabold text-slate-900">Hasta Detayları</h2>
+                            <p className="text-sm text-slate-500 mt-0.5">Hastaya ait tüm bilgileri buradan görüntüleyebilir ve düzenleyebilirsiniz.</p>
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={() => setIsDeleteModalOpen(true)}
                         disabled={deletePatientMutation.isPending}
-                        className="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-4 py-2 rounded-xl text-xs border border-red-200 transition-all cursor-pointer disabled:opacity-50"
+                        aria-label="Hastayı kalıcı olarak sil"
+                        className="bg-red-50 hover:bg-red-100 active:scale-95 text-red-600 font-bold px-4 py-2.5 rounded-2xl text-xs border border-red-200 transition-all duration-150 cursor-pointer disabled:opacity-50 shadow-xs"
                     >
                         🗑️ Hastayı Sil
                     </button>
                 </div>
 
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                    <div className="p-6 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
-                        <div>
-                            <h3 className="text-xl font-bold text-gray-900">{patient.name}</h3>
-                            <p className="text-sm text-gray-500 mt-1">Sisteme Kayıt: {new Date(patient.createdAt).toLocaleDateString('tr-TR')}</p>
-                        </div>
-                        <div className="flex gap-3">
-                            <button
-                                type={isEditing ? 'submit' : 'button'}
-                                form={isEditing ? 'patient-form' : undefined}
-                                disabled={savePatientMutation.isPending}
-                                className="px-4 py-1.5 text-sm font-semibold rounded-full bg-sky-600 text-white hover:bg-sky-700 cursor-pointer shadow-sm transition-colors disabled:opacity-50"
-                                onClick={(e) => {
-                                    if (!isEditing) {
-                                        e.preventDefault();
-                                        setIsEditing(true);
-                                    }
-                                }}
-                            >
-                                {isEditing ? (savePatientMutation.isPending ? '💾 Kaydediliyor...' : '💾 Kaydet') : '✏️ Düzenle'}
-                            </button>
-                            <button
-                                onClick={() => toggleActiveMutation.mutate()}
-                                disabled={toggleActiveMutation.isPending}
-                                className={`px-4 py-1.5 text-sm font-semibold rounded-full cursor-pointer transition-colors shadow-sm disabled:opacity-50 ${patient.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}
-                            >
-                                {toggleActiveMutation.isPending ? 'İşleniyor...' : (patient.isActive ? 'Aktif (Pasife Al)' : 'Pasif (Aktife Al)')}
-                            </button>
-                        </div>
+                {isLoading ? (
+                    <FormSkeleton />
+                ) : error || !patient ? (
+                    <div className="p-4 rounded-2xl text-sm text-red-700 bg-red-50 border border-red-200" role="alert">
+                        {error ? (error as Error).message : 'Hasta bulunamadı.'}
                     </div>
-
-                    <form id="patient-form" onSubmit={handleSubmit(onSubmit)} className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-1 md:col-span-2">
-                            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Ad Soyad</label>
-                            {isEditing ? (
-                                <FormInput label="" type="text" register={register('name')} error={errors.name?.message} />
-                            ) : (
-                                <p className="text-base font-medium text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-100">{patient.name}</p>
-                            )}
+                ) : (
+                    <div className="bg-white rounded-3xl shadow-xs border border-slate-100 overflow-hidden transition-all duration-200">
+                        <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div>
+                                <h3 className="text-xl font-bold text-slate-900">{patient.name}</h3>
+                                <p className="text-xs text-slate-400 mt-1">Sisteme Kayıt: {new Date(patient.createdAt).toLocaleDateString('tr-TR')}</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <button
+                                    type={isEditing ? 'submit' : 'button'}
+                                    form={isEditing ? 'patient-form' : undefined}
+                                    disabled={savePatientMutation.isPending}
+                                    aria-label={isEditing ? 'Değişiklikleri kaydet' : 'Hasta bilgilerini düzenle'}
+                                    className="px-4 py-2 text-xs font-bold rounded-2xl bg-sky-600 text-white hover:bg-sky-700 active:scale-95 cursor-pointer shadow-md shadow-sky-600/20 transition-all duration-150 disabled:opacity-50"
+                                    onClick={(e) => {
+                                        if (!isEditing) {
+                                            e.preventDefault();
+                                            setIsEditing(true);
+                                        }
+                                    }}
+                                >
+                                    {isEditing ? (savePatientMutation.isPending ? '💾 Kaydediliyor...' : '💾 Kaydet') : '✏️ Düzenle'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => toggleActiveMutation.mutate()}
+                                    disabled={toggleActiveMutation.isPending}
+                                    aria-label={`Hasta durumunu ${patient.isActive ? 'pasif' : 'aktif'} yap`}
+                                    className={`px-4 py-2 text-xs font-bold rounded-2xl cursor-pointer active:scale-95 transition-all duration-150 shadow-xs disabled:opacity-50 ${
+                                        patient.isActive ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-red-100 text-red-700 hover:bg-red-200'
+                                    }`}
+                                >
+                                    {toggleActiveMutation.isPending ? 'İşleniyor...' : (patient.isActive ? 'Aktif (Pasife Al)' : 'Pasif (Aktife Al)')}
+                                </button>
+                            </div>
                         </div>
 
-                        <div className="space-y-1">
-                            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">T.C. Kimlik No</label>
-                            {isEditing ? (
-                                <FormInput label="" type="text" register={register('identityNo')} error={errors.identityNo?.message} />
-                            ) : (
-                                <p className="text-base font-medium text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-100">{patient.identityNo}</p>
-                            )}
-                        </div>
+                        <form id="patient-form" onSubmit={handleSubmit(onSubmit)} className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-1 md:col-span-2">
+                                <label htmlFor="pat-name" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Ad Soyad</label>
+                                {isEditing ? (
+                                    <FormInput label="" id="pat-name" type="text" register={register('name')} error={errors.name?.message} />
+                                ) : (
+                                    <p className="text-base font-semibold text-slate-800 bg-slate-50/70 p-3.5 rounded-xl border border-slate-100">{patient.name}</p>
+                                )}
+                            </div>
 
-                        <div className="space-y-1">
-                            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Telefon Numarası</label>
-                            {isEditing ? (
-                                <FormInput label="" type="tel" register={register('phone')} error={errors.phone?.message} />
-                            ) : (
-                                <p className="text-base font-medium text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-100">{patient.phone}</p>
-                            )}
-                        </div>
+                            <div className="space-y-1">
+                                <label htmlFor="pat-tc" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">T.C. Kimlik No</label>
+                                {isEditing ? (
+                                    <FormInput label="" id="pat-tc" type="text" register={register('identityNo')} error={errors.identityNo?.message} />
+                                ) : (
+                                    <p className="text-base font-semibold text-slate-800 bg-slate-50/70 p-3.5 rounded-xl border border-slate-100">{patient.identityNo}</p>
+                                )}
+                            </div>
 
-                        <div className="space-y-1 md:col-span-2">
-                            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Açık Adres</label>
-                            {isEditing ? (
-                                <div>
+                            <div className="space-y-1">
+                                <label htmlFor="pat-phone" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Telefon Numarası</label>
+                                {isEditing ? (
+                                    <FormInput label="" id="pat-phone" type="tel" register={register('phone')} error={errors.phone?.message} />
+                                ) : (
+                                    <p className="text-base font-semibold text-slate-800 bg-slate-50/70 p-3.5 rounded-xl border border-slate-100">{patient.phone}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1 md:col-span-2">
+                                <label htmlFor="pat-address" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Açık Adres</label>
+                                {isEditing ? (
+                                    <div>
+                                        <textarea
+                                            id="pat-address"
+                                            {...register('address')}
+                                            className={`w-full bg-white p-3 rounded-xl border text-sm outline-none transition-all focus:ring-2 min-h-[4rem] ${
+                                                errors.address ? 'border-red-500 bg-red-50/40' : 'border-slate-200 focus:ring-sky-500'
+                                            }`}
+                                        />
+                                        {errors.address && <p role="alert" className="text-xs text-red-500 mt-1 font-medium">{errors.address.message}</p>}
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-slate-700 bg-slate-50/70 p-3.5 rounded-xl border border-slate-100 min-h-[3rem]">{patient.address}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1 md:col-span-2">
+                                <label htmlFor="pat-desc" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Özel Açıklama / Notlar</label>
+                                {isEditing ? (
                                     <textarea
-                                        {...register('address')}
-                                        className={`w-full bg-white p-3 rounded-lg border focus:outline-none text-gray-800 min-h-[4rem] ${errors.address ? 'border-red-500 focus:border-red-500' : 'border-sky-400'}`}
+                                        id="pat-desc"
+                                        {...register('description')}
+                                        className="w-full bg-white p-3 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-sky-500 outline-none min-h-[4rem]"
                                     />
-                                    {errors.address && <p className="text-xs text-red-500 mt-1">{errors.address.message}</p>}
-                                </div>
-                            ) : (
-                                <p className="text-base text-gray-800 bg-gray-50 p-3 rounded-lg border border-gray-100 min-h-[3rem]">{patient.address}</p>
-                            )}
-                        </div>
-
-                        <div className="space-y-1 md:col-span-2">
-                            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Özel Açıklama / Notlar</label>
-                            {isEditing ? (
-                                <textarea
-                                    {...register('description')}
-                                    className="w-full bg-white p-3 rounded-lg border border-sky-400 focus:outline-none text-gray-800 min-h-[4rem]"
-                                />
-                            ) : (
-                                <p className="text-base text-gray-800 bg-yellow-50 p-3 rounded-lg border border-yellow-100 min-h-[4rem]">
-                                    {patient.description || <span className="text-gray-400 italic">Bu hasta için herhangi bir not eklenmemiş.</span>}
-                                </p>
-                            )}
-                        </div>
-                    </form>
-                </div>
+                                ) : (
+                                    <p className="text-sm text-slate-700 bg-amber-50/50 p-3.5 rounded-xl border border-amber-100 min-h-[3.5rem]">
+                                        {patient.description || <span className="text-slate-400 italic">Bu hasta için herhangi bir not eklenmemiş.</span>}
+                                    </p>
+                                )}
+                            </div>
+                        </form>
+                    </div>
+                )}
 
                 <ConfirmationModal
                     isOpen={isDeleteModalOpen}

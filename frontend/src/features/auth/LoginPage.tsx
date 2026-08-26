@@ -1,6 +1,6 @@
 /**
  * @file LoginPage.tsx
- * @description Authentication page providing login form and role-based redirect logic.
+ * @description Authentication page providing login form and role-based redirect logic with accessible inputs and animations.
  */
 
 import React from 'react';
@@ -37,15 +37,18 @@ const LoginPage: React.FC = () => {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 font-sans">
-            <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
-                <div className="text-center mb-6">
-                    <h2 className="text-3xl font-extrabold text-slate-900">MediSaha</h2>
-                    <p className="text-sm text-slate-500">Saha Yönetim Sistemi</p>
+            <div className="max-w-md w-full bg-white p-8 md:p-10 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 transition-all duration-200">
+                <div className="text-center mb-8">
+                    <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-sky-50 text-sky-600 font-extrabold text-2xl mb-3 shadow-xs">
+                        🩺
+                    </div>
+                    <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">MediSaha</h1>
+                    <p className="text-sm text-slate-500 mt-1">Saha Sağlık Hizmetleri Yönetim Portalı</p>
                 </div>
 
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                     <FormInput
-                        label="E-posta"
+                        label="E-posta Adresi"
                         type="email"
                         placeholder="ornek@medisaha.com"
                         register={register('email')}
@@ -53,9 +56,9 @@ const LoginPage: React.FC = () => {
                     />
 
                     <FormInput
-                        label="Şifre"
+                        label="Giriş Şifresi"
                         type="password"
-                        placeholder="••••••"
+                        placeholder="••••••••"
                         register={register('password')}
                         error={errors.password?.message as string}
                     />
@@ -63,11 +66,25 @@ const LoginPage: React.FC = () => {
                     <button
                         type="submit"
                         disabled={isPending}
-                        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:bg-slate-400 cursor-pointer transition-colors"
+                        aria-label="Sisteme Giriş Yap"
+                        className="w-full flex justify-center py-3.5 px-4 rounded-2xl shadow-lg shadow-sky-600/25 text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 active:scale-95 disabled:bg-slate-400 cursor-pointer transition-all duration-150 hover:scale-[1.01]"
                     >
-                        {isPending ? 'Giriş Yapılıyor...' : 'Giriş Yap'}
+                        {isPending ? (
+                            <span className="flex items-center gap-2">
+                                <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                Giriş Yapılıyor...
+                            </span>
+                        ) : (
+                            'Giriş Yap'
+                        )}
                     </button>
                 </form>
+
+                <div className="mt-8 pt-6 border-t border-slate-100 text-center">
+                    <p className="text-xs text-slate-400 font-medium">
+                        MediSaha Sağlık Bilişim Sistemleri © {new Date().getFullYear()}
+                    </p>
+                </div>
             </div>
         </div>
     );

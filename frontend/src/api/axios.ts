@@ -25,8 +25,8 @@ axiosInstance.interceptors.request.use(
                 if (token && token.startsWith('"') && token.endsWith('"')) {
                     token = token.slice(1, -1);
                 }
-            } catch (error) {
-                console.error('LocalStorage token okuma hatası:', error);
+            } catch {
+                // Silently fallback if localStorage is inaccessible
             }
         }
 

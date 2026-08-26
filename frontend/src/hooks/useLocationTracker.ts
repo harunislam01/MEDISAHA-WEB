@@ -33,12 +33,12 @@ export const useLocationTracker = (
                             lastLongitude: longitude,
                             lastLocationAt: new Date().toISOString(),
                         },
-                    }).catch((err) => {
-                        console.error('Konum güncellenemedi:', err);
+                    }).catch(() => {
+                        // Silent catch for background telemetry broadcast
                     });
                 },
-                (error) => {
-                    console.error('Konum alınırken hata oluştu:', error.message);
+                () => {
+                    // Position lookup silently ignored in background tracker
                 },
                 {
                     enableHighAccuracy: true,

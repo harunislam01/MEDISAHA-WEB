@@ -1,6 +1,6 @@
 /**
  * @file Sidebar.tsx
- * @description Role-aware navigation sidebar providing links for institution admins and field employees.
+ * @description Role-aware navigation sidebar providing links for institution admins and field employees with a11y support.
  */
 
 import React from 'react';
@@ -29,7 +29,7 @@ export const Sidebar: React.FC = () => {
         subtitle: 'text-slate-400',
         activeBg: isInstitution ? 'bg-sky-600' : 'bg-emerald-600',
         activeShadow: isInstitution ? '' : 'shadow-lg shadow-emerald-900/20',
-        hoverBg: 'hover:bg-slate-800',
+        hoverBg: 'hover:bg-slate-800/80',
         textNormal: 'text-slate-300',
         textHover: 'hover:text-white',
     };
@@ -51,7 +51,10 @@ export const Sidebar: React.FC = () => {
     const links = isInstitution ? institutionLinks : employeeLinks;
 
     return (
-        <aside className={`w-64 text-white min-h-screen flex flex-col justify-between p-4 font-sans ${theme.bg}`}>
+        <aside
+            aria-label="Ana Menü Gezintisi"
+            className={`w-64 text-white min-h-screen flex flex-col justify-between p-4 font-sans shrink-0 ${theme.bg}`}
+        >
             <div className="space-y-6">
                 <div className={`px-3 py-4 border-b ${theme.border}`}>
                     <h1 className={`text-xl font-bold tracking-wider ${theme.title}`}>MEDİSAHA</h1>
@@ -60,17 +63,18 @@ export const Sidebar: React.FC = () => {
                     </span>
                 </div>
 
-                <nav className="space-y-2 flex flex-col">
+                <nav className="space-y-1.5 flex flex-col" aria-label="Menü Linkleri">
                     {links.map((link) => (
                         <NavLink
                             key={link.to}
                             to={link.to}
                             end={link.exact}
+                            aria-label={link.label}
                             className={({ isActive }) =>
-                                `px-4 py-3 rounded-xl text-sm font-medium transition-all flex items-center gap-3 cursor-pointer ${
+                                `px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-150 flex items-center gap-3 cursor-pointer ${
                                     isActive
                                         ? `${theme.activeBg} text-white ${theme.activeShadow}`
-                                        : `${theme.textNormal} ${theme.hoverBg} ${theme.textHover}`
+                                        : `${theme.textNormal} ${theme.hoverBg} ${theme.textHover} hover:translate-x-1`
                                 }`
                             }
                         >
@@ -81,8 +85,10 @@ export const Sidebar: React.FC = () => {
             </div>
 
             <button
+                type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all w-full text-left cursor-pointer"
+                aria-label="Sistemden Çıkış Yap"
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl font-semibold text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 active:scale-95 transition-all duration-150 w-full text-left cursor-pointer"
             >
                 🚪 Sistemden Çıkış
             </button>

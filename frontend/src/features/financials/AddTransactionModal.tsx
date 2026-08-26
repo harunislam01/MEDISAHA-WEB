@@ -1,9 +1,9 @@
 /**
  * @file AddTransactionModal.tsx
- * @description Modal form component for adding new income or expense transaction entries.
+ * @description Accessible modal form component for adding new income or expense transaction entries.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -45,6 +45,18 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen
 
     const { mutate: createTransaction, isPending } = useCreateTransaction();
 
+    useEffect(() => {
+        const handleEscape = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && !isPending) {
+                onClose();
+            }
+        };
+        if (isOpen) {
+            document.addEventListener('keydown', handleEscape);
+        }
+        return () => document.removeEventListener('keydown', handleEscape);
+    }, [isOpen, isPending, onClose]);
+
     if (!isOpen) return null;
 
     const onSubmit = (data: TransactionFormData) => {
@@ -61,17 +73,33 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 font-sans">
-            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-                <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                    <h3 className="text-lg font-bold text-gray-900">Yeni Finansal İşlem Ekle</h3>
-                    <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 font-bold text-xl cursor-pointer">✕</button>
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-transaction-modal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs font-sans"
+        >
+            <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl transition-all duration-200">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 id="add-transaction-modal-title" className="text-lg font-bold text-slate-900">Yeni Finansal İşlem Ekle</h3>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Pencereyi kapat"
+                        className="text-slate-400 hover:text-slate-600 font-bold text-xl cursor-pointer p-1"
+                    >
+                        ✕
+                    </button>
                 </div>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
                     <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">İşlem Tipi</label>
-                        <select {...register('type')} className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none bg-white">
+                        <label htmlFor="tx-type-select" className="block text-sm font-semibold text-slate-700 mb-1.5">İşlem Tipi</label>
+                        <select
+                            id="tx-type-select"
+                            {...register('type')}
+                            className="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none bg-white transition-all"
+                        >
                             <option value="INCOME">Gelir (Kasa Girişi)</option>
                             <option value="EXPENSE">Gider (Kasa Çıkışı)</option>
                         </select>
@@ -81,7 +109,7 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen
                         <FormInput
                             label="Başlık"
                             type="text"
-                            placeholder="Örn: Elektrik Faturası"
+                            placeholder="Örn: Medikal Sarf Malzeme"
                             register={register('title')}
                             error={errors.title?.message}
                         />
@@ -103,18 +131,32 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen
                     />
 
                     <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">Açıklama (Opsiyonel)</label>
+                        <label htmlFor="tx-desc-input" className="block text-sm font-semibold text-slate-700 mb-1.5">Açıklama (Opsiyonel)</label>
                         <textarea
+                            id="tx-desc-input"
                             placeholder="İşlem detayları..."
                             {...register('description')}
                             rows={3}
-                            className="w-full border p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none resize-none"
+                            className="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none resize-none bg-white transition-all"
                         />
                     </div>
 
-                    <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
-                        <button type="button" onClick={onClose} disabled={isPending} className="px-4 py-2 text-sm bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer disabled:opacity-50">İptal</button>
-                        <button type="submit" disabled={isPending} className="px-4 py-2 text-sm text-white bg-sky-600 rounded-lg hover:bg-sky-700 cursor-pointer disabled:opacity-50 flex items-center gap-2">
+                    <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            disabled={isPending}
+                            aria-label="İptal"
+                            className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 active:scale-95 cursor-pointer disabled:opacity-50 transition-all duration-150"
+                        >
+                            İptal
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isPending}
+                            aria-label="İşlemi Kaydet"
+                            className="px-5 py-2 text-sm font-bold text-white bg-sky-600 rounded-xl hover:bg-sky-700 active:scale-95 cursor-pointer disabled:opacity-50 shadow-md shadow-sky-600/20 transition-all duration-150"
+                        >
                             {isPending ? 'Kaydediliyor...' : 'Kaydet'}
                         </button>
                     </div>
