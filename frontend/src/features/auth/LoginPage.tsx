@@ -39,8 +39,8 @@ const LoginPage: React.FC = () => {
         <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 font-sans">
             <div className="max-w-md w-full bg-white p-8 md:p-10 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 transition-all duration-200">
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-sky-50 text-sky-600 font-extrabold text-2xl mb-3 shadow-xs">
-                        🩺
+                    <div className="inline-flex items-center justify-center h-30 w-30 rounded-2xl bg-sky-50 text-sky-600 font-extrabold text-2xl mb-3 shadow-xs">
+                        <img src="/logo.png" alt="logo" />
                     </div>
                     <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">MediSaha</h1>
                     <p className="text-sm text-slate-500 mt-1">Saha Sağlık Hizmetleri Yönetim Portalı</p>
