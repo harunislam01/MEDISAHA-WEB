@@ -1,28 +1,21 @@
 {
-    "services": {
-        "frontend": {
-            "root": "frontend",
-            "framework": "vite"
-        },
-        "backend": {
-            "root": "backend",
-            "entrypoint": "src/main.ts"
+    "version": 2,
+    "buildCommand": "npm run build",
+    "outputDirectory": "frontend/dist",
+    "builds": [
+        {
+            "src": "backend/src/main.ts",
+            "use": "@vercel/node"
         }
-    },
-    "rewrites": [
+    ],
+    "routes": [
         {
-            "source": "/api/(.*)?",
-            "destination": {
-                "type": "service",
-                "service": "backend"
-            }
+            "src": "/api/(.*)",
+            "dest": "backend/src/main.ts"
         },
         {
-            "source": "/(.*)",
-            "destination": {
-                "type": "service",
-                "service": "frontend"
-            }
+            "src": "/(.*)",
+            "dest": "/frontend/dist/$1"
         }
     ]
 }
