@@ -54,6 +54,14 @@ export class InstitutionsRepository {
         });
     }
 
+    async findPublic() {
+        return this.prisma.institution.findMany({
+            where: { isActive: true },
+            select: { id: true, name: true, city: true, district: true },
+            orderBy: { name: 'asc' },
+        });
+    }
+
     async findOne(id: string) {
         return this.prisma.institution.findUnique({
             where: { id },
@@ -87,5 +95,46 @@ export class InstitutionsRepository {
 
     async remove(id: string) {
         return this.prisma.institution.delete({ where: { id } });
+    }
+
+    async renewLicense(
+        id: string,
+        payment: { newExpiresAt: Date; amount: number; months: number; note?: string; recordedByAdminId: string },
+    ) {
+        return this.prisma.$transaction(async (tx) => {
+            const institution = await tx.institution.update({
+                where: { id },
+                data: {
+                    licenseExpiresAt: payment.newExpiresAt,
+                    isActive: true, // Yenileme, varsa pasiflik durumunu da otomatik kaldırır
+                },
+            });
+
+            // Kurum pasifken yenilendiyse, bağlı kullanıcı hesaplarını da tekrar aktive et
+            await tx.user.updateMany({
+                where: { institutionId: id, isActive: false },
+                data: { isActive: true },
+            });
+
+            await tx.licensePayment.create({
+                data: {
+                    institutionId: id,
+                    amount: payment.amount,
+                    months: payment.months,
+                    newExpiresAt: payment.newExpiresAt,
+                    note: payment.note,
+                    recordedByAdminId: payment.recordedByAdminId,
+                },
+            });
+
+            return institution;
+        });
+    }
+
+    async getLicenseHistory(id: string) {
+        return this.prisma.licensePayment.findMany({
+            where: { institutionId: id },
+            orderBy: { paidAt: 'desc' },
+        });
     }
 }

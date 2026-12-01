@@ -114,6 +114,12 @@ export class EmployeesService {
         if (dto.lastLocationAt !== undefined) updateData.lastLocationAt = dto.lastLocationAt;
     }
 
+    async remove(id: string, institutionId: string) {
+        // Sadece kendi kurumundaki bir çalışan silinebilir (findOne kurum filtresi uygular).
+        await this.findOne(id, institutionId);
+        return this.employeesRepository.deleteEmployee(id);
+    }
+
     async findUnassigned() {
         return this.employeesRepository.findUnassigned();
     }

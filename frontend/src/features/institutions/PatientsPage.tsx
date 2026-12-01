@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { FormInput } from '../../components/FormInput';
 import { DataTable, type Column } from '../../components/DataTable';
 import toast from 'react-hot-toast';
+import { RISK_LEVEL_OPTIONS } from '../../constants/app.constants';
 
 export const PatientSchema = z.object({
     id: z.string(),
@@ -22,6 +23,7 @@ export const PatientSchema = z.object({
     phone: z.string(),
     createdAt: z.string(),
     isActive: z.boolean(),
+    riskLevel: z.string().optional(),
 });
 type Patient = z.infer<typeof PatientSchema>;
 
@@ -31,6 +33,8 @@ const PatientFormSchema = z.object({
     phone: z.string().min(10, 'Geçerli bir telefon girin.'),
     address: z.string().min(5, 'Adres zorunludur.'),
     description: z.string().optional(),
+    riskLevel: z.enum(['SAFE', 'CAUTION', 'HIGH_RISK']),
+    riskNote: z.string().max(500, 'Risk notu en fazla 500 karakter olabilir.').optional(),
 });
 type PatientFormData = z.infer<typeof PatientFormSchema>;
 
@@ -44,7 +48,7 @@ export const PatientsPage: React.FC = () => {
 
     const { register, handleSubmit, reset, formState: { errors } } = useForm<PatientFormData>({
         resolver: zodResolver(PatientFormSchema),
-        defaultValues: { name: '', identityNo: '', phone: '', address: '', description: '' },
+        defaultValues: { name: '', identityNo: '', phone: '', address: '', description: '', riskLevel: 'SAFE', riskNote: '' },
     });
 
     useEffect(() => {
@@ -85,6 +89,18 @@ export const PatientsPage: React.FC = () => {
         { header: 'T.C. Kimlik No', cell: (row) => <span className="font-semibold text-slate-900">{row.identityNo}</span> },
         { header: 'Hasta Adı', cell: (row) => <span className="font-medium text-slate-800">{row.name}</span> },
         { header: 'Telefon', cell: (row) => <span className="text-slate-500 text-sm">{row.phone}</span> },
+        {
+            header: 'Risk',
+            cell: (row) => {
+                const opt = RISK_LEVEL_OPTIONS.find((o) => o.value === row.riskLevel);
+                if (!opt || opt.value === 'SAFE') return <span className="text-slate-300 text-xs">-</span>;
+                return (
+                    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${opt.badge}`}>
+                        {opt.value === 'HIGH_RISK' ? '⚠️ ' : '⚡ '}{opt.label}
+                    </span>
+                );
+            },
+        },
         { header: 'Kayıt Tarihi', cell: (row) => <span className="text-slate-400 text-xs">{new Date(row.createdAt).toLocaleDateString('tr-TR')}</span> },
         {
             header: 'Durum',
@@ -185,6 +201,31 @@ export const PatientsPage: React.FC = () => {
                                         {...register('description')}
                                         className="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none resize-none bg-white transition-all duration-150"
                                         rows={2}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label htmlFor="patient-risk-select" className="block text-sm font-semibold text-slate-700 mb-1.5">Güvenlik / Risk Durumu</label>
+                                    <select
+                                        id="patient-risk-select"
+                                        {...register('riskLevel')}
+                                        className="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none bg-white transition-all duration-150"
+                                    >
+                                        {RISK_LEVEL_OPTIONS.map((opt) => (
+                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label htmlFor="patient-risknote-input" className="block text-sm font-semibold text-slate-700 mb-1.5">Risk Notu (Opsiyonel)</label>
+                                    <textarea
+                                        id="patient-risknote-input"
+                                        placeholder="Personelin bilmesi gereken güvenlik uyarısı..."
+                                        {...register('riskNote')}
+                                        className="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none resize-none bg-white transition-all duration-150"
+                                        rows={2}
+                                        maxLength={500}
                                     />
                                 </div>
 

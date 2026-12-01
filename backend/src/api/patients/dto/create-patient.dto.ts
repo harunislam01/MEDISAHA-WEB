@@ -3,7 +3,8 @@
  * @description Data Transfer Object for registering a new patient under an institution.
  */
 
-import { IsString, IsNotEmpty, IsOptional, Length } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, Length, IsEnum, MaxLength } from 'class-validator';
+import { RiskLevel } from '@prisma/client';
 
 export class CreatePatientDto {
     @IsString()
@@ -28,4 +29,14 @@ export class CreatePatientDto {
     @IsString()
     @IsOptional()
     description?: string;
+
+    // Rehber 5.2 — hasta güvenlik/risk etiketi (psikiyatrik, riskli hasta uyarısı)
+    @IsEnum(RiskLevel, { message: 'Geçerli bir risk seviyesi seçiniz.' })
+    @IsOptional()
+    riskLevel?: RiskLevel;
+
+    @IsString()
+    @IsOptional()
+    @MaxLength(500, { message: 'Risk notu en fazla 500 karakter olabilir.' })
+    riskNote?: string;
 }

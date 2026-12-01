@@ -5,18 +5,26 @@
 
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { useQueryClient } from '@tanstack/react-query';
+import { logout } from './auth/authSlice';
 
 export const Sidebar: React.FC = () => {
     const navigate = useNavigate();
+    const dispatch = useDispatch();
+    const queryClient = useQueryClient();
 
     const storedUser = typeof window !== 'undefined' ? localStorage.getItem('medisaha_user') : null;
     const parsedUser = storedUser ? JSON.parse(storedUser) : null;
     const role = parsedUser?.role || 'EMPLOYEE';
 
     const handleLogout = () => {
-        localStorage.removeItem('medisaha_token');
+        // Redux oturumu da kapatılmalı: eskiden sadece localStorage temizleniyordu, bu yüzden
+        // "çıkış" sonrası geri tuşuyla korumalı sayfalara dönülebiliyor ve eski token ile istek atılabiliyordu.
+        dispatch(logout());
+        // Başka biri aynı cihazdan giriş yaptığında önceki kullanıcının (hasta/görev) verisi görünmesin.
+        queryClient.clear();
         localStorage.removeItem('token');
-        localStorage.removeItem('medisaha_user');
         navigate('/login');
     };
 

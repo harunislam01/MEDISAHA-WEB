@@ -44,7 +44,9 @@ export class PatientsService {
     return this.patientsRepository.update(id, updatePatientDto);
   }
 
-  async delete(id: string) {
+  async delete(id: string, institutionId: string) {
+    // Başka bir kurumun hastasını silmeyi engelle: önce bu kuruma ait mi diye doğrula.
+    await this.findOne(institutionId, id);
     return this.patientsRepository.delete(id);
   }
 }

@@ -8,7 +8,7 @@ import { Sidebar } from '../Sidebar';
 import { useQuery } from '@tanstack/react-query';
 import { getEmployeeTasks } from '../../api/employees.api';
 import { DataTable, type Column } from '../../components/DataTable';
-import { UNIT_TASK_EARNING_PRICE } from '../../constants/app.constants';
+import { getTaskCommission, SERVICE_TYPE_SHORT_LABELS } from '../../constants/app.constants';
 import { StatCardSkeleton } from '../../components/Skeleton';
 
 interface FinanceTaskItem {
@@ -16,6 +16,8 @@ interface FinanceTaskItem {
     title?: string;
     description?: string;
     status: string;
+    serviceType?: string;
+    completedAt?: string | null;
     updatedAt?: string;
     createdAt?: string;
 }
@@ -42,7 +44,8 @@ export const EmployeeFinance: React.FC = () => {
         return status === 'COMPLETED' || status === 'TAMAMLANDI';
     });
 
-    const totalEarnings = completedTasks.length * UNIT_TASK_EARNING_PRICE;
+    // Hakediş, her görevin hizmet türüne göre hesaplanır (serum, pansuman, fizik tedavi... farklı oranlar).
+    const totalEarnings = completedTasks.reduce((sum, task) => sum + getTaskCommission(task.serviceType), 0);
 
     const tableColumns: Column<FinanceTaskItem>[] = [
         {
@@ -50,12 +53,20 @@ export const EmployeeFinance: React.FC = () => {
             cell: (task) => <span className="font-semibold text-slate-800">{task.description || task.title || 'Saha Operasyonu'}</span>,
         },
         {
+            header: 'Hizmet Türü',
+            cell: (task) => (
+                <span className="bg-sky-50 text-sky-700 px-2 py-1 rounded-full text-xs font-semibold">
+                    {(task.serviceType && SERVICE_TYPE_SHORT_LABELS[task.serviceType]) || 'Diğer'}
+                </span>
+            ),
+        },
+        {
             header: 'Tamamlanma Tarihi',
-            cell: (task) => <span className="text-slate-400 text-xs">{new Date(task.updatedAt || task.createdAt || '').toLocaleDateString('tr-TR')}</span>,
+            cell: (task) => <span className="text-slate-400 text-xs">{new Date(task.completedAt || task.updatedAt || task.createdAt || '').toLocaleDateString('tr-TR')}</span>,
         },
         {
             header: 'Birim Tutar',
-            cell: () => <span className="text-emerald-600 font-extrabold">{UNIT_TASK_EARNING_PRICE} TL</span>,
+            cell: (task) => <span className="text-emerald-600 font-extrabold">{getTaskCommission(task.serviceType)} TL</span>,
         },
         {
             header: 'Durum',

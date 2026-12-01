@@ -15,21 +15,24 @@ import { z } from 'zod';
 import { FormInput } from '../../components/FormInput';
 import { DataTable, type Column } from '../../components/DataTable';
 import toast from 'react-hot-toast';
+import { SERVICE_TYPE_OPTIONS, SERVICE_TYPE_SHORT_LABELS } from '../../constants/app.constants';
 
 export const TaskSchema = z.object({
     id: z.string(),
     date: z.string(),
     time: z.string(),
-    patient: z.object({ name: z.string() }).optional(),
+    patient: z.object({ name: z.string(), riskLevel: z.string().optional() }).optional(),
+    serviceType: z.string().optional(),
     employee: z.object({ name: z.string().optional(), email: z.string().optional() }).optional(),
     assignedTo: z.object({ name: z.string().optional(), email: z.string().optional() }).optional(),
-    description: z.string(),
+    description: z.string().nullish(),
     status: z.string(),
 });
 type Task = z.infer<typeof TaskSchema>;
 
 const TaskFormSchema = z.object({
     patientId: z.string().min(1, 'Hasta seçimi zorunludur.'),
+    serviceType: z.string().min(1, 'Hizmet türü seçimi zorunludur.'),
     date: z.string().min(1, 'Tarih zorunludur.'),
     time: z.string().min(1, 'Saat zorunludur.'),
     description: z.string().optional(),
@@ -43,7 +46,7 @@ export const TasksPage: React.FC = () => {
 
     const { register, handleSubmit, reset, formState: { errors } } = useForm<TaskFormData>({
         resolver: zodResolver(TaskFormSchema),
-        defaultValues: { patientId: '', date: '', time: '', description: '' },
+        defaultValues: { patientId: '', serviceType: '', date: '', time: '', description: '' },
     });
 
     useEffect(() => {
@@ -86,7 +89,25 @@ export const TasksPage: React.FC = () => {
                 </div>
             ),
         },
-        { header: 'Hasta Adı', cell: (row) => <span className="font-medium text-slate-800">{row.patient?.name || 'Bilinmeyen Hasta'}</span> },
+        {
+            header: 'Hasta Adı',
+            cell: (row) => (
+                <span className="font-medium text-slate-800">
+                    {row.patient?.name || 'Bilinmeyen Hasta'}
+                    {row.patient?.riskLevel === 'HIGH_RISK' && (
+                        <span className="ml-2 bg-red-50 text-red-700 border border-red-200/60 px-2 py-0.5 rounded-full text-[10px] font-bold" title="Yüksek riskli hasta">⚠️ Risk</span>
+                    )}
+                </span>
+            ),
+        },
+        {
+            header: 'Hizmet Türü',
+            cell: (row) => (
+                <span className="bg-sky-50 text-sky-700 px-2 py-1 rounded-full text-xs font-semibold">
+                    {(row.serviceType && SERVICE_TYPE_SHORT_LABELS[row.serviceType]) || '-'}
+                </span>
+            ),
+        },
         {
             header: 'Atanan Çalışan',
             cell: (row) => {
@@ -99,7 +120,7 @@ export const TasksPage: React.FC = () => {
                 );
             },
         },
-        { header: 'Açıklama', cell: (row) => <span className="max-w-xs truncate text-slate-600 text-sm block" title={row.description}>{row.description || '-'}</span> },
+        { header: 'Açıklama', cell: (row) => <span className="max-w-xs truncate text-slate-600 text-sm block" title={row.description ?? ''}>{row.description || '-'}</span> },
         {
             header: 'Durum',
             cell: (row) => (
@@ -195,11 +216,26 @@ export const TasksPage: React.FC = () => {
                                         className="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none bg-white transition-all"
                                     >
                                         <option value="" disabled>Hasta Seçiniz</option>
-                                        {patients.map((p: any) => (
+                                        {patients.filter((p: any) => p.isActive).map((p: any) => (
                                             <option key={p.id} value={p.id}>{p.name} ({p.identityNo})</option>
                                         ))}
                                     </select>
                                     {errors.patientId && <p role="alert" className="text-xs text-red-500 mt-1 font-medium">{errors.patientId.message}</p>}
+                                </div>
+
+                                <div>
+                                    <label htmlFor="task-service-select" className="block text-sm font-semibold text-slate-700 mb-1.5">Hizmet Türü</label>
+                                    <select
+                                        id="task-service-select"
+                                        {...register('serviceType')}
+                                        className="w-full border border-slate-200 p-3 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none bg-white transition-all"
+                                    >
+                                        <option value="" disabled>Hizmet Türü Seçiniz</option>
+                                        {SERVICE_TYPE_OPTIONS.map((opt) => (
+                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        ))}
+                                    </select>
+                                    {errors.serviceType && <p role="alert" className="text-xs text-red-500 mt-1 font-medium">{errors.serviceType.message}</p>}
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-4">

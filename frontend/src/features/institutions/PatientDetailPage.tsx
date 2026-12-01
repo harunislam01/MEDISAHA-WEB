@@ -15,6 +15,7 @@ import { FormInput } from '../../components/FormInput';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
 import { FormSkeleton } from '../../components/Skeleton';
 import toast from 'react-hot-toast';
+import { RISK_LEVEL_OPTIONS } from '../../constants/app.constants';
 
 const PatientFormDataSchema = z.object({
     name: z.string().min(1, 'Ad Soyad zorunludur'),
@@ -22,6 +23,8 @@ const PatientFormDataSchema = z.object({
     phone: z.string().min(10, 'Geçerli bir telefon numarası giriniz'),
     address: z.string().min(5, 'Geçerli bir adres giriniz'),
     description: z.string().optional(),
+    riskLevel: z.enum(['SAFE', 'CAUTION', 'HIGH_RISK']),
+    riskNote: z.string().max(500, 'Risk notu en fazla 500 karakter olabilir').optional(),
 });
 
 type PatientFormData = z.infer<typeof PatientFormDataSchema>;
@@ -45,12 +48,24 @@ export const PatientDetailPage: React.FC = () => {
             phone: '',
             address: '',
             description: '',
+            riskLevel: 'SAFE',
+            riskNote: '',
         },
     });
 
     useEffect(() => {
         if (patient) {
-            reset(patient);
+            // API'den dönen description/riskNote boş kayıtlarda null gelir; zod string beklediği için
+            // doğrudan reset(patient) yapılırsa form doğrulaması sessizce başarısız olurdu ("Kaydet" çalışmazdı).
+            reset({
+                name: patient.name,
+                identityNo: patient.identityNo,
+                phone: patient.phone,
+                address: patient.address,
+                description: patient.description ?? '',
+                riskLevel: patient.riskLevel ?? 'SAFE',
+                riskNote: patient.riskNote ?? '',
+            });
         }
     }, [patient, reset]);
 
@@ -133,7 +148,15 @@ export const PatientDetailPage: React.FC = () => {
                     <div className="bg-white rounded-3xl shadow-xs border border-slate-100 overflow-hidden transition-all duration-200">
                         <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                             <div>
-                                <h3 className="text-xl font-bold text-slate-900">{patient.name}</h3>
+                                <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+                                    {patient.name}
+                                    {patient.riskLevel && patient.riskLevel !== 'SAFE' && (
+                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${RISK_LEVEL_OPTIONS.find((o) => o.value === patient.riskLevel)?.badge ?? ''}`}>
+                                            {patient.riskLevel === 'HIGH_RISK' ? '⚠️ ' : '⚡ '}
+                                            {RISK_LEVEL_OPTIONS.find((o) => o.value === patient.riskLevel)?.label}
+                                        </span>
+                                    )}
+                                </h3>
                                 <p className="text-xs text-slate-400 mt-1">Sisteme Kayıt: {new Date(patient.createdAt).toLocaleDateString('tr-TR')}</p>
                             </div>
                             <div className="flex items-center gap-3">
@@ -223,6 +246,44 @@ export const PatientDetailPage: React.FC = () => {
                                 ) : (
                                     <p className="text-sm text-slate-700 bg-amber-50/50 p-3.5 rounded-xl border border-amber-100 min-h-[3.5rem]">
                                         {patient.description || <span className="text-slate-400 italic">Bu hasta için herhangi bir not eklenmemiş.</span>}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1">
+                                <label htmlFor="pat-risk" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Güvenlik / Risk Durumu</label>
+                                {isEditing ? (
+                                    <select
+                                        id="pat-risk"
+                                        {...register('riskLevel')}
+                                        className="w-full bg-white p-3 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
+                                    >
+                                        {RISK_LEVEL_OPTIONS.map((opt) => (
+                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <p className="text-base font-semibold text-slate-800 bg-slate-50/70 p-3.5 rounded-xl border border-slate-100">
+                                        {RISK_LEVEL_OPTIONS.find((o) => o.value === (patient.riskLevel ?? 'SAFE'))?.label}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1">
+                                <label htmlFor="pat-risknote" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Risk Notu</label>
+                                {isEditing ? (
+                                    <div>
+                                        <textarea
+                                            id="pat-risknote"
+                                            {...register('riskNote')}
+                                            maxLength={500}
+                                            className="w-full bg-white p-3 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-sky-500 outline-none min-h-[3.5rem]"
+                                        />
+                                        {errors.riskNote && <p role="alert" className="text-xs text-red-500 mt-1 font-medium">{errors.riskNote.message}</p>}
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-slate-700 bg-slate-50/70 p-3.5 rounded-xl border border-slate-100 min-h-[3rem]">
+                                        {patient.riskNote || <span className="text-slate-400 italic">Risk notu girilmemiş.</span>}
                                     </p>
                                 )}
                             </div>

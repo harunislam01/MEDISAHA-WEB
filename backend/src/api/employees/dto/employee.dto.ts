@@ -3,14 +3,19 @@
  * @description Data Transfer Objects (DTOs) for creating and updating employee profiles.
  */
 
-import { IsString, IsEmail, MinLength, IsBoolean, IsOptional, Length, IsNumber, IsDateString } from 'class-validator';
+import { IsString, IsEmail, MinLength, IsBoolean, IsOptional, Length, IsNumber, IsDateString, Matches } from 'class-validator';
+
+// bkz. institutions.dto.ts — aynı asgari parola politikası tüm hesap tiplerinde tutarlı uygulanır.
+const STRONG_PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
+const STRONG_PASSWORD_MESSAGE = 'Şifre en az bir büyük harf, bir küçük harf ve bir rakam içermelidir.';
 
 export class CreateEmployeeDto {
     @IsEmail({}, { message: 'Geçerli bir e-posta adresi giriniz.' })
     email!: string;
 
     @IsString()
-    @MinLength(6, { message: 'Çalışan şifresi en az 6 karakter olmalıdır.' })
+    @MinLength(8, { message: 'Çalışan şifresi en az 8 karakter olmalıdır.' })
+    @Matches(STRONG_PASSWORD_REGEX, { message: STRONG_PASSWORD_MESSAGE })
     password!: string;
 
     @IsString({ message: 'Ad Soyad zorunludur.' })
@@ -34,7 +39,8 @@ export class UpdateEmployeeDto {
     email?: string;
 
     @IsString()
-    @MinLength(6, { message: 'Yeni şifre en az 6 karakter olmalıdır.' })
+    @MinLength(8, { message: 'Yeni şifre en az 8 karakter olmalıdır.' })
+    @Matches(STRONG_PASSWORD_REGEX, { message: STRONG_PASSWORD_MESSAGE })
     @IsOptional()
     password?: string;
 

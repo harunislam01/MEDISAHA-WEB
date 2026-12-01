@@ -27,6 +27,24 @@ enum TaskStatus {
   CANCELLED    // İptal Edildi
 }
 
+// Rehber 5.1 — Görev hizmet türü
+enum ServiceType {
+  SERUM          // Serum Takma
+  WOUND_CARE     // Pansuman / Yara Bakımı
+  PHYSIOTHERAPY  // Fizik Tedavi
+  INJECTION      // Enjeksiyon
+  BLOOD_DRAW     // Kan Alma
+  CATHETER       // Kateter Bakımı
+  OTHER          // Diğer
+}
+
+// Rehber 5.2 — Hasta güvenlik/risk seviyesi
+enum RiskLevel {
+  SAFE       // Güvenli
+  CAUTION    // Dikkat
+  HIGH_RISK  // Yüksek Risk
+}
+
 // YENİ: Finansal işlem tipleri
 enum TransactionType {
   INCOME   // Gelir
@@ -65,6 +83,7 @@ model User {
 
   employeeTasks  Task[] @relation("EmployeeTasks")
 
+  @@index([institutionId])
   @@map("users")
 }
 
@@ -77,16 +96,65 @@ model Institution {
   city        String    @db.VarChar(100)
   district    String    @db.VarChar(100)
   isActive    Boolean   @default(true)
+
+  // YENİ: LİSANS SİSTEMİ — isActive manuel admin anahtarı olmaya devam eder,
+  // licenseExpiresAt ise süre bazlı otomatik erişim kontrolü sağlar.
+  // null = süresiz/sınırsız lisans (örn. admin tarafından özel olarak ayarlanmış kurumlar).
+  licenseExpiresAt DateTime?
+  licenseFee       Float?    @default(0) // Lisans yenileme ücreti (TL) — bilgi amaçlı gösterim
+
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
   // İlişkiler
-  users        User[]
-  patients     Patient[]
-  tasks        Task[]
-  transactions Transaction[] // YENİ: Kurumun finansal işlemleri
+  users           User[]
+  patients        Patient[]
+  tasks           Task[]
+  transactions    Transaction[] // YENİ: Kurumun finansal işlemleri
+  licensePayments LicensePayment[] // YENİ: Lisans yenileme/ödeme geçmişi
 
   @@map("institutions")
+}
+
+// ---------------------------------------------------------
+// YENİ MODÜL: LİSANS ÖDEME GEÇMİŞİ
+// ---------------------------------------------------------
+model LicensePayment {
+  id              String   @id @default(uuid())
+  amount          Float // Ödenen tutar (TL)
+  months          Int // Kaç aylık lisans süresi eklendi
+  paidAt          DateTime @default(now())
+  newExpiresAt    DateTime // Bu ödeme sonrası lisansın yeni bitiş tarihi
+  note            String?  @db.Text
+  recordedByAdminId String? // İşlemi yapan admin kullanıcının ID'si (bilgi amaçlı, FK değil)
+
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@map("license_payments")
+}
+
+// ---------------------------------------------------------
+// YENİ MODÜL: DENETİM KAYDI (AUDIT LOG)
+// Sağlık Bilgi Yönetim Sistemleri Hakkında Yönetmelik'in öngördüğü
+// "olay ve iz kaydı" (minimum loglama) gerekliliğine yönelik eklenmiştir.
+// Kayıtlar kasıtlı olarak güncellenemez/silinemez; sadece yeni satır eklenir.
+// ---------------------------------------------------------
+model AuditLog {
+  id            String   @id @default(uuid())
+  action        String   @db.VarChar(100) // Örn: "LOGIN_FAILED", "LICENSE_RENEWED", "PATIENT_CREATED"
+  actorUserId   String?
+  actorEmail    String?
+  actorRole     String?
+  institutionId String?
+  targetType    String?  @db.VarChar(100) // Örn: "Patient", "Institution"
+  targetId      String?
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  @@index([institutionId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
 
 model Patient {
@@ -97,6 +165,8 @@ model Patient {
   address     String      @db.Text
   description String?     @db.Text
   isActive    Boolean     @default(true)
+  riskLevel   RiskLevel   @default(SAFE)
+  riskNote    String?     @db.Text // Risk açıklaması (örn: şizofreni tanısı)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -107,6 +177,7 @@ model Patient {
   // İlişki: Hastaya atanan görevler
   tasks         Task[]
 
+  @@index([institutionId])
   @@map("patients")
 }
 
@@ -116,6 +187,7 @@ model Task {
   date            DateTime   @db.Date
   time            String     @db.VarChar(5)
   description     String?    @db.Text
+  serviceType     ServiceType @default(OTHER)
   rejectionReason String?    @db.Text
   completedAt     DateTime?
   createdAt       DateTime   @default(now())
@@ -127,12 +199,15 @@ model Task {
 
   // İlişki: Görev bir çalışana atanır (Sonradan atanabilmesi için opsiyonel)
   employeeId      String?
-  employee        User?      @relation("EmployeeTasks", fields: [employeeId], references: [id], onDelete: Cascade)
+  employee        User?      @relation("EmployeeTasks", fields: [employeeId], references: [id], onDelete: SetNull)
 
   // İlişki: Görev bir hasta içindir
   patientId       String
   patient         Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
+  @@index([institutionId, date])
+  @@index([employeeId])
+  @@index([patientId])
   @@map("tasks")
 }
 
@@ -153,5 +228,6 @@ model Transaction {
   institutionId String
   institution   Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 
+  @@index([institutionId, date])
   @@map("transactions")
 }

@@ -8,8 +8,9 @@ import { Sidebar } from '../Sidebar';
 import { useGetMyTasks, useUpdateTaskStatus } from '../../hooks/useTasks';
 import { useUpdateEmployee, useGetEmployee } from '../../hooks/useEmployees';
 import { useLocationTracker } from '../../hooks/useLocationTracker';
-import { TASK_STATUS_OPTIONS } from '../../constants/app.constants';
+import { TASK_STATUS_OPTIONS, SERVICE_EQUIPMENT, SERVICE_TYPE_SHORT_LABELS } from '../../constants/app.constants';
 import { CardSkeleton } from '../../components/Skeleton';
+import { LocationConsentModal } from '../../components/LocationConsentModal';
 import { EmptyState } from '../../components/EmptyState';
 import toast from 'react-hot-toast';
 
@@ -28,10 +29,13 @@ interface AssignedTaskItem {
     time: string;
     status: string;
     description?: string;
+    serviceType?: string;
     patient?: {
         name?: string;
         phone?: string;
         address?: string;
+        riskLevel?: 'SAFE' | 'CAUTION' | 'HIGH_RISK';
+        riskNote?: string | null;
     };
 }
 
@@ -60,9 +64,23 @@ export const EmployeeDashboard: React.FC = () => {
     const { data: liveUser, isLoading: isUserLoading } = useGetEmployee(localUser?.id);
     const activeUser = (liveUser as StoredEmployeeUser) || localUser;
 
-    useLocationTracker(activeUser?.id, activeUser?.isOnShift, updateEmployee);
+    // KVKK: konum paylaşımı çalışanın açık onayına bağlıdır. Onay, ortak cihazlarda karışmasın diye
+    // kullanıcıya özel bir anahtarla saklanır.
+    const consentStorageKey = localUser?.id ? `medisaha_location_consent_${localUser.id}` : null;
+    const [showConsentModal, setShowConsentModal] = useState(false);
+    const [locationConsented, setLocationConsented] = useState<boolean>(() => {
+        if (!consentStorageKey) return false;
+        try {
+            return localStorage.getItem(consentStorageKey) === 'true';
+        } catch {
+            return false;
+        }
+    });
 
-    const startShift = () => {
+    // Onay verilmeden (örn. başka cihazda başlatılmış bir mesaide) konum gönderilmez.
+    useLocationTracker(activeUser?.id, activeUser?.isOnShift && locationConsented, updateEmployee);
+
+    const beginShift = () => {
         if (!navigator.geolocation) {
             toast.error('Tarayıcınız veya cihazınız konum özelliğini desteklemiyor.');
             return;
@@ -113,6 +131,37 @@ export const EmployeeDashboard: React.FC = () => {
         }
     };
 
+    // Onay yoksa önce onay penceresi gösterilir; onay varsa mesai doğrudan başlar.
+    const startShift = () => {
+        if (!locationConsented) {
+            setShowConsentModal(true);
+            return;
+        }
+        beginShift();
+    };
+
+    const handleConsentAccept = () => {
+        if (consentStorageKey) {
+            try {
+                localStorage.setItem(consentStorageKey, 'true');
+            } catch {
+                // Depolama kapalıysa onay sadece bu oturum için geçerli olur
+            }
+        }
+        setLocationConsented(true);
+        setShowConsentModal(false);
+        // startShift() değil beginShift(): state güncellemesi henüz yansımadığı için startShift
+        // eski (false) değeri görüp pencereyi tekrar açardı.
+        if (!activeUser?.isOnShift) {
+            beginShift();
+        }
+    };
+
+    const handleConsentDecline = () => {
+        setShowConsentModal(false);
+        toast.error('Konum paylaşımı onayı olmadan mesaiye başlayamazsınız.');
+    };
+
     const handleShiftToggle = () => {
         if (!activeUser || !activeUser.id) {
             toast.error('Kullanıcı bilgisi bulunamadı. Lütfen tekrar giriş yapın.');
@@ -153,9 +202,20 @@ export const EmployeeDashboard: React.FC = () => {
                             {!activeUser || isUserLoading
                                 ? 'Güncel durumunuz kontrol ediliyor...'
                                 : activeUser.isOnShift
+                                    ? (locationConsented
                                     ? 'Şu anda sahada aktif olarak görevdesiniz. Sisteme anlık konum bildiriyorsunuz.'
+                                    : 'Şu anda sahada görevdesiniz ancak konum paylaşım onayı vermediğiniz için konumunuz iletilmiyor.')
                                     : 'Şu anda paydostasınız. Kurum sizi sahada inaktif olarak görüyor.'}
                         </p>
+                        {activeUser?.isOnShift && !locationConsented && (
+                            <button
+                                type="button"
+                                onClick={() => setShowConsentModal(true)}
+                                className="mt-3 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-2 rounded-xl cursor-pointer"
+                            >
+                                📍 Konum Paylaşımına Onay Ver
+                            </button>
+                        )}
                     </div>
 
                     <button
@@ -236,7 +296,29 @@ export const EmployeeDashboard: React.FC = () => {
                                                 {TASK_STATUS_OPTIONS.find((opt) => opt.value === task.status)?.label || task.status}
                                             </span>
                                         </div>
+                                        {task.serviceType && (
+                                            <span className="inline-block bg-sky-50 text-sky-700 px-2.5 py-1 rounded-full text-xs font-semibold mb-2">
+                                                {SERVICE_TYPE_SHORT_LABELS[task.serviceType] || task.serviceType}
+                                            </span>
+                                        )}
                                         <h3 className="font-bold text-slate-900 text-lg mb-1">{task.patient?.name || 'Bilinmeyen Hasta'}</h3>
+
+                                        {task.patient?.riskLevel === 'HIGH_RISK' && (
+                                            <div role="alert" className="flex flex-col gap-1 bg-red-50 border border-red-200 rounded-xl p-3 mb-3">
+                                                <span className="text-red-600 font-bold text-sm">⚠️ Yüksek Riskli Hasta</span>
+                                                {task.patient?.riskNote && (
+                                                    <span className="text-xs text-red-500">{task.patient.riskNote}</span>
+                                                )}
+                                            </div>
+                                        )}
+                                        {task.patient?.riskLevel === 'CAUTION' && (
+                                            <div className="flex flex-col gap-1 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-3">
+                                                <span className="text-amber-700 font-bold text-sm">⚡ Dikkat Gerektiren Hasta</span>
+                                                {task.patient?.riskNote && (
+                                                    <span className="text-xs text-amber-600">{task.patient.riskNote}</span>
+                                                )}
+                                            </div>
+                                        )}
 
                                         <div className="text-xs text-slate-500 mb-3 space-y-1">
                                             <p>📞 {task.patient?.phone || 'Telefon yok'}</p>
@@ -246,6 +328,19 @@ export const EmployeeDashboard: React.FC = () => {
                                         <p className="text-sm text-slate-700 bg-slate-50/80 p-3.5 rounded-xl border border-slate-100 mb-4 leading-relaxed">
                                             {task.description || 'Açıklama girilmemiş.'}
                                         </p>
+
+                                        {task.serviceType && SERVICE_EQUIPMENT[task.serviceType] && (
+                                            <div className="bg-sky-50 border border-sky-100 rounded-xl p-3 mb-3">
+                                                <p className="text-xs font-bold text-sky-700 mb-2">📦 Yanına Alman Gerekenler:</p>
+                                                <ul className="space-y-1">
+                                                    {SERVICE_EQUIPMENT[task.serviceType].map((item) => (
+                                                        <li key={item} className="text-xs text-sky-800 flex items-center gap-2">
+                                                            <span aria-hidden="true">•</span> {item}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
                                     </div>
 
                                     <div className="mt-auto flex flex-col gap-3">
@@ -294,6 +389,12 @@ export const EmployeeDashboard: React.FC = () => {
                     )}
                 </div>
             </main>
+
+            <LocationConsentModal
+                isOpen={showConsentModal}
+                onAccept={handleConsentAccept}
+                onDecline={handleConsentDecline}
+            />
         </div>
     );
 };

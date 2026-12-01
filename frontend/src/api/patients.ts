@@ -12,8 +12,10 @@ export const patient = z.object({
     identityNo: z.string(),
     phone: z.string(),
     address: z.string(),
-    description: z.string().optional(),
+    description: z.string().nullish(),
     isActive: z.boolean(),
+    riskLevel: z.enum(['SAFE', 'CAUTION', 'HIGH_RISK']).optional(),
+    riskNote: z.string().nullish(),
     createdAt: z.string(),
 });
 
@@ -26,7 +28,9 @@ export const fetchPatients = async (search?: string): Promise<Patient[]> => {
     return response.data;
 };
 
-export const createPatient = async (data: Omit<Patient, 'id' | 'isActive' | 'createdAt'>): Promise<Patient> => {
+export type CreatePatientPayload = Omit<Patient, 'id' | 'isActive' | 'createdAt'>;
+
+export const createPatient = async (data: CreatePatientPayload): Promise<Patient> => {
     const response = await axiosInstance.post('/patients', data);
     return response.data;
 };

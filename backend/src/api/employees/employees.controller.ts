@@ -3,21 +3,41 @@
  * @description Controller handling employee routes, dashboard stats, assignments, and profile updates.
  */
 
-import { Controller, Get, Post, Body, Patch, Param, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Delete, Param, UseGuards, Req, ForbiddenException } from '@nestjs/common';
 import { EmployeesService } from './employees.service';
 import { CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee.dto';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { AuditLogService } from '../common/audit/audit-log.service';
 import type { AuthenticatedRequest } from '../common/types/authenticated-request.interface';
 
 @Controller('employees')
 @UseGuards(AuthGuard, RolesGuard)
 export class EmployeesController {
-    constructor(private readonly employeesService: EmployeesService) { }
+    constructor(
+        private readonly employeesService: EmployeesService,
+        private readonly auditLog: AuditLogService,
+    ) { }
+
+    /**
+     * ÇALIŞAN rolü yalnızca KENDİ kaydına erişebilir. Daha önce aynı kurumdaki herhangi bir
+     * çalışan, meslektaşlarının profilini (şifre/e-posta dahil) değiştirebiliyordu.
+     */
+    private assertSelfIfEmployee(req: AuthenticatedRequest, targetId: string): void {
+        if (req.user.role === 'EMPLOYEE' && req.user.sub !== targetId) {
+            throw new ForbiddenException('Sadece kendi profilinize erişebilirsiniz.');
+        }
+    }
 
     private resolveInstitutionId(req: AuthenticatedRequest): string {
-        return req.user.institutionId || req.user.sub;
+        // DÜZELTME: req.user.sub'a (kullanıcının kendi ID'si) sessizce düşmek, auth.service.ts'deki
+        // eski hatayla birleşince yanlış bir kurum ID'siyle veritabanı FK hatasına yol açıyordu.
+        // Artık institutionId eksikse (örn. kurumla ilişkilendirilmemiş bir hesap) net bir hata fırlatılır.
+        if (!req.user.institutionId) {
+            throw new ForbiddenException('Hesabınız bir kuruma bağlı değil. Lütfen yöneticinizle iletişime geçin.');
+        }
+        return req.user.institutionId;
     }
 
     @Get('dashboard')
@@ -40,8 +60,19 @@ export class EmployeesController {
 
     @Post()
     @Roles('INSTITUTION')
-    create(@Body() createEmployeeDto: CreateEmployeeDto, @Req() req: AuthenticatedRequest) {
-        return this.employeesService.create(createEmployeeDto, this.resolveInstitutionId(req));
+    async create(@Body() createEmployeeDto: CreateEmployeeDto, @Req() req: AuthenticatedRequest) {
+        const employee = await this.employeesService.create(createEmployeeDto, this.resolveInstitutionId(req));
+        await this.auditLog.record({
+            action: 'EMPLOYEE_CREATED',
+            actorUserId: req.user.sub,
+            actorRole: req.user.role,
+            institutionId: req.user.institutionId,
+            targetType: 'User',
+            targetId: employee.id,
+        });
+        // Parola hash'i dahil tüm kullanıcı kaydı istemciye dönmesin.
+        const { password: _password, ...safeEmployee } = employee;
+        return safeEmployee;
     }
 
     @Patch('patients/:id/toggle')
@@ -59,6 +90,7 @@ export class EmployeesController {
     @Get(':id')
     @Roles('INSTITUTION', 'EMPLOYEE')
     findOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+        this.assertSelfIfEmployee(req, id);
         return this.employeesService.findOne(id, this.resolveInstitutionId(req));
     }
 
@@ -69,6 +101,22 @@ export class EmployeesController {
         @Body() updateEmployeeDto: UpdateEmployeeDto,
         @Req() req: AuthenticatedRequest,
     ) {
+        this.assertSelfIfEmployee(req, id);
         return this.employeesService.update(id, updateEmployeeDto, this.resolveInstitutionId(req), req.user.role);
+    }
+
+    @Delete(':id')
+    @Roles('INSTITUTION')
+    async remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+        await this.employeesService.remove(id, this.resolveInstitutionId(req));
+        await this.auditLog.record({
+            action: 'EMPLOYEE_DELETED',
+            actorUserId: req.user.sub,
+            actorRole: req.user.role,
+            institutionId: req.user.institutionId,
+            targetType: 'User',
+            targetId: id,
+        });
+        return { success: true };
     }
 }

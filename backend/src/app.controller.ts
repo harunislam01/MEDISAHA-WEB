@@ -14,4 +14,11 @@ export class AppController {
   getHello(): string {
     return this.appService.getHello();
   }
+
+  // Railway/uptime izleme için sağlık kontrolü (GET /api/health). Kimlik doğrulama gerektirmez
+  // ve hiçbir hassas veri döndürmez.
+  @Get('health')
+  getHealth() {
+    return { status: 'ok', timestamp: new Date().toISOString() };
+  }
 }

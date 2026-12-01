@@ -15,4 +15,14 @@ export class AuthRepository {
             where: { email },
         });
     }
+
+    /** YENİ: Lisans/aktiflik kontrolü için kurum bilgisiyle birlikte kullanıcıyı getirir. */
+    async findUserByEmailWithInstitution(email: string) {
+        return this.prisma.user.findUnique({
+            where: { email },
+            include: {
+                institution: { select: { isActive: true, licenseExpiresAt: true } },
+            },
+        });
+    }
 }

@@ -43,6 +43,26 @@ export const useUpdateInstitution = () => {
     });
 };
 
+// YENİ: LİSANS SİSTEMİ
+export interface RenewLicenseInput {
+    months: number;
+    amountPaid: number;
+    note?: string;
+}
+
+export const useRenewLicense = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ id, data }: { id: string; data: RenewLicenseInput }) => {
+            const response = await axiosInstance.patch(`/institutions/${id}/license/renew`, data);
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['institutions'] });
+        },
+    });
+};
+
 export const useDeleteInstitution = () => {
     const queryClient = useQueryClient();
     return useMutation({

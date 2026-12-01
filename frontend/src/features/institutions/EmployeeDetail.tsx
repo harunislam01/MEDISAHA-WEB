@@ -14,7 +14,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { FormInput } from '../../components/FormInput';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
-import { UNIT_TASK_EARNING_PRICE } from '../../constants/app.constants';
+import { getTaskCommission } from '../../constants/app.constants';
 import { FormSkeleton, TableSkeleton } from '../../components/Skeleton';
 import { EmptyState } from '../../components/EmptyState';
 import toast from 'react-hot-toast';
@@ -31,6 +31,7 @@ interface TaskDetailItem {
     id: string;
     status: string;
     description?: string;
+    serviceType?: string;
     date?: string;
     createdAt?: string;
     notes?: string;
@@ -103,7 +104,7 @@ export const EmployeeDetail: React.FC = () => {
 
     const typedTasks = tasks as TaskDetailItem[];
     const completedTasks = typedTasks.filter((t) => t.status === 'COMPLETED' || t.status === 'TAMAMLANDI');
-    const totalEarnings = completedTasks.length * UNIT_TASK_EARNING_PRICE;
+    const totalEarnings = completedTasks.reduce((sum, t) => sum + getTaskCommission(t.serviceType), 0);
 
     return (
         <div className="flex min-h-screen bg-slate-50 font-sans">

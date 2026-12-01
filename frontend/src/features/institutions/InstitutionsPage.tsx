@@ -4,8 +4,9 @@
  */
 
 import React, { useState } from 'react';
-import { useGetInstitutions, useCreateInstitution, useUpdateInstitution, useDeleteInstitution } from '../../hooks/useInstitutions';
+import { useGetInstitutions, useCreateInstitution, useUpdateInstitution, useDeleteInstitution, useRenewLicense } from '../../hooks/useInstitutions';
 import { InstitutionFormModal } from './InstitutionsFormModal';
+import { RenewLicenseModal } from './RenewLicenseModal';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { FormInput } from '../../components/FormInput';
@@ -21,6 +22,9 @@ export const InstitutionSchema = z.object({
     city: z.string(),
     district: z.string(),
     isActive: z.boolean(),
+    // YENİ: LİSANS SİSTEMİ
+    licenseExpiresAt: z.string().nullable().optional(),
+    licenseFee: z.number().nullable().optional(),
     users: z.array(z.object({ email: z.string() })).optional(),
 });
 
@@ -31,6 +35,8 @@ export const InstitutionsPage: React.FC = () => {
     const [selectedInst, setSelectedInst] = useState<Institution | null>(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [institutionToDelete, setInstitutionToDelete] = useState<string | null>(null);
+    // YENİ: LİSANS SİSTEMİ
+    const [licenseModalInst, setLicenseModalInst] = useState<Institution | null>(null);
 
     const { register, watch } = useForm({ defaultValues: { search: '' } });
     const searchTerm = watch('search');
@@ -39,6 +45,7 @@ export const InstitutionsPage: React.FC = () => {
     const createMutation = useCreateInstitution();
     const updateMutation = useUpdateInstitution();
     const deleteMutation = useDeleteInstitution();
+    const renewLicenseMutation = useRenewLicense();
 
     const filteredInstitutions = institutions.filter((inst: Institution) =>
         inst.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -91,10 +98,38 @@ export const InstitutionsPage: React.FC = () => {
             ),
         },
         {
+            // YENİ: LİSANS SİSTEMİ — kurumun lisans bitiş tarihini ve durumunu gösterir.
+            header: 'Lisans',
+            cell: (row) => {
+                if (!row.licenseExpiresAt) {
+                    return <span className="text-xs text-slate-400 italic">Süresiz</span>;
+                }
+                const expiresAt = new Date(row.licenseExpiresAt);
+                const isExpired = expiresAt < new Date();
+                const formatted = expiresAt.toLocaleDateString('tr-TR');
+                return (
+                    <div>
+                        <div className={`text-sm font-medium ${isExpired ? 'text-red-600' : 'text-slate-800'}`}>
+                            {formatted}
+                        </div>
+                        {isExpired && <div className="text-xs text-red-500 font-semibold">Süresi Doldu</div>}
+                    </div>
+                );
+            },
+        },
+        {
             header: 'İşlemler',
             className: 'text-right space-x-2',
             cell: (row) => (
                 <>
+                    <button
+                        type="button"
+                        onClick={() => setLicenseModalInst(row)}
+                        aria-label={`${row.name} lisansını yenile`}
+                        className="px-3.5 py-1.5 text-xs font-bold text-emerald-600 hover:bg-emerald-50 active:scale-95 rounded-xl transition-all duration-150 cursor-pointer"
+                    >
+                        Lisans Yenile
+                    </button>
                     <button
                         type="button"
                         onClick={() => { setSelectedInst(row); setIsModalOpen(true); }}
@@ -171,6 +206,21 @@ export const InstitutionsPage: React.FC = () => {
                     }
                 }}
                 initialData={selectedInst}
+            />
+
+            <RenewLicenseModal
+                isOpen={!!licenseModalInst}
+                onClose={() => setLicenseModalInst(null)}
+                institutionName={licenseModalInst?.name}
+                defaultFee={licenseModalInst?.licenseFee}
+                isLoading={renewLicenseMutation.isPending}
+                onSubmit={(data) => {
+                    if (!licenseModalInst) return;
+                    renewLicenseMutation.mutate(
+                        { id: licenseModalInst.id, data },
+                        { onSuccess: () => setLicenseModalInst(null) },
+                    );
+                }}
             />
 
             <ConfirmationModal

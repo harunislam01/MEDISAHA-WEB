@@ -10,6 +10,7 @@ export interface CreateTaskPayload {
     date: string;
     time: string;
     description?: string;
+    serviceType?: string;
 }
 
 export const fetchTasks = async () => {

@@ -3,19 +3,30 @@
  * @description HTTP Controller for handling institution financial records and balance summaries.
  */
 
-import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Req, ForbiddenException } from '@nestjs/common';
 import { FinancialsService } from './financials.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { AuthGuard } from '../common/guards/auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
 import type { AuthenticatedRequest } from '../common/types/authenticated-request.interface';
 
-@UseGuards(AuthGuard)
+// Kurumun gelir/gider verisi sadece kurum yetkilisine açıktır. Daha önce sadece AuthGuard vardı;
+// bu yüzden kuruma bağlı herhangi bir ÇALIŞAN da finans kayıtlarını okuyup oluşturabiliyordu.
+@UseGuards(AuthGuard, RolesGuard)
+@Roles('INSTITUTION')
 @Controller('financials')
 export class FinancialsController {
     constructor(private readonly financialsService: FinancialsService) { }
 
     private resolveInstitutionId(req: AuthenticatedRequest): string {
-        return req.user.institutionId || req.user.sub;
+        // DÜZELTME: req.user.sub'a (kullanıcının kendi ID'si) sessizce düşmek, auth.service.ts'deki
+        // eski hatayla birleşince yanlış bir kurum ID'siyle veritabanı FK hatasına yol açıyordu.
+        // Artık institutionId eksikse (örn. kurumla ilişkilendirilmemiş bir hesap) net bir hata fırlatılır.
+        if (!req.user.institutionId) {
+            throw new ForbiddenException('Hesabınız bir kuruma bağlı değil. Lütfen yöneticinizle iletişime geçin.');
+        }
+        return req.user.institutionId;
     }
 
     @Post()

@@ -4,6 +4,7 @@
  */
 
 import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Req, Get } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/auth.dto';
 import { AuthGuard } from '../common/guards/auth.guard';
@@ -16,6 +17,11 @@ import type { AuthenticatedRequest } from '../common/types/authenticated-request
 export class AuthController {
     constructor(private readonly authService: AuthService) { }
 
+    // YENİ: Brute-force şifre denemesine karşı — aynı IP'den dakikada en fazla 5 giriş denemesi.
+    // ThrottlerGuard sadece bu uç noktaya uygulanır, projenin geri kalanındaki davranışı
+    // değiştirmemek için global olarak etkinleştirilmemiştir.
+    @UseGuards(ThrottlerGuard)
+    @Throttle({ default: { limit: 5, ttl: 60000 } })
     @Post('login')
     @HttpCode(HttpStatus.OK)
     async login(@Body() dto: LoginDto) {

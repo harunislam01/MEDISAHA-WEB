@@ -3,7 +3,8 @@
  * @description Data Transfer Object for creating an institution task for a patient.
  */
 
-import { IsString, IsNotEmpty, IsOptional, Matches } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, Matches, IsEnum } from 'class-validator';
+import { ServiceType } from '@prisma/client';
 
 export class CreateTaskDto {
     @IsString()
@@ -18,6 +19,11 @@ export class CreateTaskDto {
     @IsString()
     @IsOptional()
     description?: string;
+
+    // Rehber 5.1 — hizmet türü (serum, pansuman, fizik tedavi...). Gönderilmezse OTHER kaydedilir.
+    @IsEnum(ServiceType, { message: 'Geçerli bir hizmet türü seçiniz.' })
+    @IsOptional()
+    serviceType?: ServiceType;
 
     @IsString()
     @IsNotEmpty({ message: 'Hasta seçimi zorunludur.' })
