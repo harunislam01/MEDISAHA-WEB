@@ -275,11 +275,11 @@ Neon + Railway + Vercel üzerinde adım adım dağıtım için [DEPLOY.md](./DEP
 
 ## 👤 Geliştirici
 
-**Harun İslam**
+**Harun İslam EREN**
 GitHub: [@harunislam01](https://github.com/harunislam01)
 
 ---
 
 <div align="center">
-<sub>MediSaha — Saha operasyonlarını sadeleştirir.</sub>
+<sub>MediSaha — Saha operasyonlarını kolaylaştırır ve sadeleştirir.</sub>
 </div>
